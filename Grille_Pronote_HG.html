@@ -1,0 +1,3320 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grilles Pronote HG-EMC — Philippe de Carlos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap');
+:root {
+  --ink:    #0f1923; --ink2: #3a4a5c; --ink3: #6b7c93;
+  --paper:  #f7f5f0; --white: #ffffff; --border: #ddd8d0;
+  --n1-bg:#ffe8e8;--n1-txt:#b91c1c;--n1-brd:#fca5a5;
+  --n2-bg:#fff8e1;--n2-txt:#92400e;--n2-brd:#fcd34d;
+  --n3-bg:#dcfce7;--n3-txt:#166534;--n3-brd:#86efac;
+  --n4-bg:#dbeafe;--n4-txt:#1e40af;--n4-brd:#93c5fd;
+  --intro-bg:#fee2e2;--intro-txt:#991b1b;
+  --cons-bg:#f3e8ff; --cons-txt:#6b21a8;
+  --att-bg:#dbeafe;  --att-txt:#1e40af;
+  --hggsp:#5a2d8a;
+  --r:10px; --font:'DM Sans',sans-serif; --mono:'DM Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);background:var(--paper);color:var(--ink);font-size:13px;min-height:100vh;}
+
+/* ── LAYOUT ── */
+.app{display:flex;height:100vh;overflow:hidden;}
+.sidebar{width:280px;min-width:280px;background:var(--ink);color:white;display:flex;flex-direction:column;overflow:hidden;}
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+.sb-logo{padding:18px 16px 12px;border-bottom:1px solid rgba(255,255,255,.1);}
+.sb-logo h1{font-size:14px;font-weight:700;line-height:1.3;}
+.sb-logo p{font-size:10px;opacity:.5;margin-top:3px;}
+.sb-section{padding:12px 14px 6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;opacity:.4;}
+.sb-actions{padding:0 12px 10px;display:flex;gap:6px;flex-wrap:wrap;}
+.sb-btn{padding:6px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:white;font-family:var(--font);transition:all .15s;}
+.sb-btn:hover{background:rgba(255,255,255,.18);}
+.sb-btn.danger{border-color:#f87171;color:#fca5a5;}
+.sb-btn.danger:hover{background:#7f1d1d;}
+.sb-btn.primary{background:#3b82f6;border-color:#3b82f6;}
+.sb-btn.primary:hover{background:#2563eb;}
+/* Thème import/export : bleu */
+.sb-btn.t-import{background:#1d4ed8;border-color:#3b82f6;color:white;}
+.sb-btn.t-import:hover{background:#1e40af;}
+/* Thème effacement/annuler : rouge */
+.sb-btn.t-danger{background:#7f1d1d;border-color:#f87171;color:#fca5a5;}
+.sb-btn.t-danger:hover{background:#991b1b;}
+/* Thème résultats : vert */
+.sb-btn.t-result{background:#14532d;border-color:#86efac;color:#bbf7d0;}
+.sb-btn.t-result:hover{background:#166534;}
+/* Thème convertir : orange */
+.sb-btn.t-convert{background:#92400e;border-color:#fcd34d;color:#fef3c7;}
+.sb-btn.t-convert:hover{background:#78350f;}
+/* Séparateur thème */
+.sb-theme-sep{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:9px;opacity:.4;text-transform:uppercase;letter-spacing:.05em;padding-left:2px;margin-bottom:4px;}
+
+/* Classes list */
+.classes-list{flex:1;overflow-y:auto;padding:0 8px 10px;}
+.class-item{border-radius:8px;margin-bottom:4px;cursor:pointer;transition:all .15s;}
+.class-item-header{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;}
+.class-item:hover .class-item-header{background:rgba(255,255,255,.08);}
+.class-item.active .class-item-header{background:rgba(255,255,255,.15);}
+.class-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.class-name{flex:1;font-size:12px;font-weight:600;}
+.class-count{font-size:10px;opacity:.5;}
+.class-level{font-size:10px;opacity:.6;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:10px;}
+.class-del{opacity:0;font-size:13px;cursor:pointer;padding:2px 4px;border-radius:4px;color:#fca5a5;}
+.class-item:hover .class-del{opacity:.7;}
+.class-del:hover{opacity:1!important;}
+.class-move{opacity:0;font-size:11px;cursor:pointer;padding:1px 3px;border-radius:4px;color:rgba(255,255,255,.6);line-height:1;display:flex;flex-direction:column;gap:1px;}
+.class-item:hover .class-move{opacity:.6;}
+.class-move span{display:block;line-height:1;cursor:pointer;}
+.class-move span:hover{color:#fff;opacity:1;}
+
+/* Student list in sidebar */
+.student-list{padding:0 12px 10px;max-height:180px;overflow-y:auto;}
+.student-item{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:12px;}
+.student-item:hover{background:rgba(255,255,255,.08);}
+.student-item.active{background:rgba(59,130,246,.3);font-weight:600;}
+.student-del{opacity:0;color:#fca5a5;cursor:pointer;font-size:12px;}
+.student-item:hover .student-del{opacity:.8;}
+.student-progress{font-size:10px;opacity:.5;margin-left:4px;}
+
+/* ── TOPBAR ── */
+.topbar{background:white;border-bottom:2px solid var(--border);padding:10px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;flex-shrink:0;}
+.topbar-title{font-size:16px;font-weight:700;}
+.topbar-sub{font-size:11px;color:var(--ink3);}
+.dash-pill{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:5px 12px;border-radius:10px;font-family:var(--font);min-width:72px;border:1.5px solid;}
+.dash-pill .dp-val{font-size:17px;font-weight:700;line-height:1.1;}
+.dash-pill .dp-lbl{font-size:9px;font-weight:500;opacity:.75;text-transform:uppercase;letter-spacing:.04em;margin-top:1px;}
+.dash-pill.dp-doms{background:#f0fdf4;border-color:#86efac;color:#166534;}
+.dash-pill.dp-subs{background:#fdf4ff;border-color:#d8b4fe;color:#6b21a8;}
+.dash-pill.dp-pct{background:#fff7ed;border-color:#fdba74;color:#92400e;}
+.regles-btn{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+  border-radius:8px;border:1.5px solid #c7d2fe;background:#eef2ff;color:#3730a3;
+  font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font);}
+.regles-btn:hover{background:#e0e7ff;}
+.regles-modal h3{font-size:13px;color:#1e2d40;margin:14px 0 4px;border-bottom:1px solid #e5e7eb;padding-bottom:4px;}
+.regles-modal p{font-size:12px;color:#3a4a5c;margin:4px 0 8px;line-height:1.6;}
+.regles-modal code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11px;}
+.top-actions{margin-left:auto;display:flex;gap:8px;align-items:center;}
+.btn{padding:6px 13px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:white;color:var(--ink2);transition:all .15s;font-family:var(--font);}
+.btn:hover{background:var(--ink);color:white;border-color:var(--ink);}
+.btn.blue{background:#3b82f6;color:white;border-color:#3b82f6;}
+.btn.blue:hover{background:#2563eb;}
+.btn.green{background:#16a34a;color:white;border-color:#16a34a;}
+.btn.green:hover{background:#15803d;}
+
+/* Level tabs */
+.level-strip{background:white;border-bottom:1px solid var(--border);padding:8px 24px;display:flex;gap:6px;overflow-x:auto;flex-shrink:0;}
+.tab{padding:5px 12px;border-radius:16px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid transparent;background:var(--paper);color:var(--ink2);white-space:nowrap;transition:all .12s;}
+.tab:hover{border-color:var(--ink3);}
+.tab.active{background:var(--ink);color:white;border-color:var(--ink);}
+.tab.hggsp.active{background:var(--hggsp);border-color:var(--hggsp);}
+.tab.sti.active{background:#c06020;border-color:#c06020;}
+
+/* Scale */
+.scale-strip{background:#f8f7f4;border-bottom:1px solid var(--border);padding:6px 24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;}
+.scale-item{display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;font-size:10px;font-weight:600;border:1.5px solid;}
+.s1{background:var(--n1-bg);color:var(--n1-txt);border-color:var(--n1-brd);}
+.s2{background:var(--n2-bg);color:var(--n2-txt);border-color:var(--n2-brd);}
+.s3{background:var(--n3-bg);color:var(--n3-txt);border-color:var(--n3-brd);}
+.s4{background:var(--n4-bg);color:var(--n4-txt);border-color:var(--n4-brd);}
+.special-item{padding:2px 7px;border-radius:6px;font-size:10px;color:var(--ink3);border:1px solid var(--border);background:#f5f5f5;}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;padding:20px 24px 60px;}
+
+/* Empty states */
+.empty{text-align:center;padding:80px 20px;color:var(--ink3);}
+.empty-icon{font-size:48px;margin-bottom:16px;opacity:.4;}
+.empty h2{font-size:16px;font-weight:600;margin-bottom:8px;}
+.empty p{font-size:13px;}
+
+/* ── GRILLE TABLE ── */
+.grille-wrap{overflow-x:auto;border-radius:var(--r);box-shadow:0 2px 14px rgba(0,0,0,.07);}
+table.grille{border-collapse:collapse;width:100%;min-width:860px;background:white;}
+table.grille thead th{background:var(--ink);color:white;padding:9px 8px;font-size:10px;font-weight:600;text-align:center;border-right:1px solid rgba(255,255,255,.1);white-space:nowrap;position:sticky;top:0;z-index:5;}
+table.grille thead th.th-l{text-align:left;min-width:180px;padding-left:12px;}
+table.grille thead th.th-hash{min-width:110px;}
+tr.dom-row td{padding:8px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:white;border-bottom:2px solid rgba(0,0,0,.15);}
+tr.data-row{border-bottom:1px solid var(--border);}
+tr.data-row:hover{background:#f5f8ff;}
+tr.data-row td{padding:7px 8px;vertical-align:middle;border-right:1px solid var(--border);}
+.code-lbl{font-family:var(--mono);font-size:10px;color:var(--ink2);display:block;margin-bottom:2px;}
+.comp-name{font-weight:600;font-size:11px;}
+.comp-sub{font-size:10px;color:var(--ink3);margin-top:1px;}
+.hash-pill{display:inline-block;font-family:var(--mono);font-size:9px;font-weight:500;background:#eef2ff;color:#3730a3;padding:1px 5px;border-radius:5px;margin:1px;border:1px solid #c7d2fe;cursor:help;}
+.att-pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:9px;font-weight:700;}
+.att-INTRO{background:var(--intro-bg);color:var(--intro-txt);}
+.att-CONS{background:var(--cons-bg);color:var(--cons-txt);}
+.att-ATT{background:var(--att-bg);color:var(--att-txt);}
+
+/* Niveau cells */
+.niv-group{display:flex;gap:3px;}
+.niv-btn{flex:1;padding:5px 3px;border-radius:6px;border:1.5px solid var(--border);font-size:9px;font-weight:600;text-align:center;cursor:pointer;transition:all .1s;background:var(--paper);color:var(--ink3);user-select:none;line-height:1.3;}
+.niv-btn:hover{transform:scale(1.05);border-color:var(--ink3);}
+.niv-btn.on-1{background:var(--n1-bg);color:var(--n1-txt);border-color:var(--n1-brd);}
+.niv-btn.on-2{background:var(--n2-bg);color:var(--n2-txt);border-color:var(--n2-brd);}
+.niv-btn.on-3{background:var(--n3-bg);color:var(--n3-txt);border-color:var(--n3-brd);}
+.niv-btn.on-4{background:var(--n4-bg);color:var(--n4-txt);border-color:var(--n4-brd);}
+.obs-cell{width:130px;}
+.obs-input{width:100%;border:1px solid var(--border);border-radius:5px;padding:3px 6px;font-size:10px;font-family:var(--font);color:var(--ink);background:var(--paper);resize:none;outline:none;}
+.obs-input:focus{border-color:#93c5fd;background:white;}
+
+/* Bilan rows */
+tr.bilan-dom td{background:#f0f4ff;font-weight:600;font-size:11px;padding:7px 10px;border-top:2px solid #c7d2fe;}
+tr.bilan-global td{background:var(--ink);color:white;font-weight:700;font-size:12px;padding:10px 12px;border-top:3px solid #3b82f6;}
+
+/* ── MODALS ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:none;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;}
+.modal{background:white;border-radius:14px;padding:28px;width:500px;max-width:96vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.modal h2{font-size:17px;font-weight:700;margin-bottom:16px;}
+.form-group{margin-bottom:14px;}
+.form-group label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:5px;}
+.form-input{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;font-family:var(--font);color:var(--ink);outline:none;}
+.form-input:focus{border-color:#93c5fd;}
+select.form-input{cursor:pointer;background:white;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;}
+
+/* Drop zone */
+.dropzone{border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:all .15s;color:var(--ink3);background:var(--paper);}
+.dropzone:hover,.dropzone.drag{border-color:#3b82f6;background:#eff6ff;color:#1e40af;}
+.dropzone input{display:none;}
+.preview-list{margin-top:12px;max-height:180px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;background:white;}
+.preview-item{padding:6px 12px;border-bottom:1px solid #f0f0f0;font-size:12px;display:flex;align-items:center;gap:8px;}
+.preview-item:last-child{border-bottom:none;}
+
+/* Tooltip global */
+#gTooltip{position:fixed;background:#1e2d40;color:white;padding:7px 11px;border-radius:8px;font-size:11px;font-family:var(--font);line-height:1.5;z-index:99999;pointer-events:none;display:none;max-width:280px;white-space:normal;box-shadow:0 4px 18px rgba(0,0,0,.3);}
+
+/* Recap */
+.recap-section{margin-top:24px;}
+.recap-title{font-size:14px;font-weight:700;margin-bottom:10px;color:var(--ink);}
+.recap-table{width:100%;border-collapse:collapse;background:white;border-radius:var(--r);overflow:hidden;box-shadow:0 1px 8px rgba(0,0,0,.06);}
+.recap-table th{background:#f3f4f6;padding:7px 10px;text-align:left;font-size:10px;color:var(--ink3);font-weight:600;border-bottom:1px solid var(--border);}
+.recap-table td{padding:6px 10px;font-size:11px;border-bottom:1px solid #f5f5f5;}
+.recap-table tr:last-child td{border-bottom:none;}
+
+@media print{
+  .sidebar,.topbar .top-actions,.level-strip,.scale-strip,.modal-bg{display:none!important;}
+  .app{display:block;height:auto;}
+  .content{overflow:visible;padding:10px;}
+  .grille-wrap{box-shadow:none;border:1px solid #ccc;}
+  .niv-btn{border:1px solid #ccc;}
+  body{background:white;}
+}
+
+/* ── CRITERES NIVEAU COMPETENCE ── */
+.criteres-group-header {
+  background: #163d2a !important;
+  text-align: center !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: .5px !important;
+  color: #fff !important;
+  border-bottom: 2px solid #16a34a !important;
+  padding: 6px 4px !important;
+}
+.crit-cell {
+  font-size: 10px;
+  line-height: 1.55;
+  padding: 6px 8px !important;
+  vertical-align: top !important;
+  min-width: 140px;
+  max-width: 200px;
+  border-right: 1px solid var(--border) !important;
+}
+.crit-n1 { background: #fff5f5; color: #7f1d1d; border-left: 3px solid #fca5a5; }
+.crit-n2 { background: #fffbeb; color: #78350f; border-left: 3px solid #fcd34d; }
+.crit-n3 { background: #f0fdf4; color: #14532d; border-left: 3px solid #86efac; }
+.crit-n4 { background: #eff6ff; color: #1e3a8a; border-left: 3px solid #93c5fd; }
+.crit-tip-icon {
+  display: inline-block; width: 14px; height: 14px; line-height: 14px;
+  border-radius: 50%; background: #2563eb; color: white;
+  font-size: 9px; font-weight: 700; text-align: center;
+  cursor: help; margin-left: 4px; flex-shrink: 0;
+  vertical-align: middle;
+}
+.crit-header-inner {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.th-n1-crit { background: #7f1d1d !important; }
+.th-n2-crit { background: #78350f !important; }
+.th-n3-crit { background: #14532d !important; }
+.th-n4-crit { background: #1e3a8a !important; }
+
+/* ── PRECISIONS & BILAN ── */
+.precisions-section {
+  margin-top: 30px;
+  padding: 20px;
+  background: #f0f9ff;
+  border-radius: 10px;
+  border-left: 4px solid #0284c7;
+}
+.precisions-titre {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  color: #0f1923;
+}
+.precisions-input::placeholder {
+  color: #64748b;
+  font-style: italic;
+}
+.bilan-textuel-section {
+  padding: 20px;
+  background: #f9fafb;
+  border-radius: 10px;
+  border-left: 4px solid #16a34a;
+}
+.bilan-textuel-titre {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  color: #0f1923;
+}
+.bilan-textuel-contenu {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #3a4a5c;
+}
+
+
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  .sidebar, .topbar, .sb-btn, .modal-bg { display: none !important; }
+  .main { margin: 0; padding: 0; }
+  body { background: white; }
+}
+.print-only { display: none; }
+</style>
+</head>
+<body>
+
+<div id="gTooltip"></div>
+
+<!-- MODAL NOUVELLE CLASSE -->
+<div class="modal-bg" id="modalClass">
+  <div class="modal">
+    <h2>➕ Nouvelle classe</h2>
+    <div class="form-group">
+      <label>Nom de la classe</label>
+      <input class="form-input" id="newClassName" placeholder="Ex : 2nde A, 3e B, Tle HGGSP...">
+    </div>
+    <div class="form-group">
+      <label>Niveau scolaire</label>
+      <select class="form-input" id="newClassLevel">
+        <option value="6e">6e — Cycle 3</option>
+        <option value="5e">5e — Cycle 3 → 4</option>
+        <option value="4e">4e — Cycle 4</option>
+        <option value="3e">3e — Cycle 4 (DNB)</option>
+        <option value="2nde" selected>2nde — Lycée tronc commun</option>
+        <option value="1re">1re LGT — Lycée tronc commun</option>
+        <option value="hggsp1">1re HGGSP — Spécialité</option>
+        <option value="tle">Tle LGT — Lycée tronc commun</option>
+        <option value="hggsptle">Tle HGGSP — Spécialité</option>
+        <option value="sti">Tle STI2D — Lycée technologique</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Couleur de la classe</label>
+      <input type="color" class="form-input" id="newClassColor" value="#3b82f6" style="height:38px;padding:4px 8px;cursor:pointer;">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modalClass')">Annuler</button>
+      <button class="btn blue" onclick="createClass()">Créer la classe</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GESTION ÉLÈVES -->
+<div class="modal-bg" id="modalImport">
+  <div class="modal" style="width:580px;">
+    <h2>👥 Gestion des élèves — <span id="modalClassName" style="color:#3b82f6;"></span></h2>
+
+    <!-- LISTE ACTUELLE -->
+    <div id="currentStudentsSection" style="display:none; margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <label style="font-size:12px;font-weight:600;color:var(--ink2);">
+          Liste actuelle <span id="studentCountLabel" style="color:var(--ink3);font-weight:400;"></span>
+        </label>
+        <button class="btn" style="font-size:10px;padding:3px 8px;color:#b91c1c;border-color:#fca5a5;"
+          onclick="clearAllStudents()">Tout supprimer</button>
+      </div>
+      <div id="currentStudentsList"
+        style="max-height:200px;overflow-y:auto;border:1.5px solid var(--border);border-radius:8px;background:var(--paper);">
+      </div>
+    </div>
+
+    <!-- AJOUT MANUEL -->
+    <div class="form-group">
+      <label>Ajouter un élève manuellement</label>
+      <div style="display:flex;gap:8px;">
+        <input class="form-input" id="addOneName" placeholder="NOM Prénom"
+          style="flex:1;" onkeydown="if(event.key==='Enter')addOneStudent()">
+        <button class="btn blue" onclick="addOneStudent()" style="white-space:nowrap;">+ Ajouter</button>
+      </div>
+    </div>
+
+    <!-- IMPORT FICHIER -->
+    <div class="form-group">
+      <label>Importer depuis un fichier CSV ou Excel Pronote</label>
+      <div class="dropzone" id="dropzone"
+           onclick="document.getElementById('fileInput').click()"
+           ondragover="event.preventDefault();this.classList.add('drag')"
+           ondragleave="this.classList.remove('drag')"
+           ondrop="handleDrop(event)">
+        <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" onchange="handleFile(this.files[0])">
+        <div style="font-size:22px;margin-bottom:6px;">📂</div>
+        <div style="font-size:12px;font-weight:600;">Glisser-déposer ou cliquer</div>
+        <div style="font-size:10px;margin-top:3px;opacity:.7;">Export Pronote CSV ou Excel — détection automatique</div>
+      </div>
+      <!-- Prévisualisation import -->
+      <div id="importPreviewSection" style="display:none;margin-top:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:11px;font-weight:600;color:var(--ink2);" id="importPreviewLabel"></span>
+          <label style="font-size:11px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="replaceMode"> Remplacer la liste existante
+          </label>
+        </div>
+        <div id="previewList"
+          style="max-height:150px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;background:white;">
+        </div>
+        <button class="btn blue" onclick="confirmImport()" style="margin-top:8px;width:100%;">
+          ✅ Confirmer l'import
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modalImport');resetImport()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EXPORT -->
+<div class="modal-bg" id="modalExport">
+  <div class="modal">
+    <h2>📤 Exporter vers Pronote</h2>
+    <p style="font-size:12px;color:var(--ink3);margin-bottom:16px;">
+      L'export génère un fichier CSV au format attendu par Pronote (évaluation par compétences).<br>
+      <strong>Dans Pronote :</strong> Vie de la classe → Compétences → Importer.
+    </p>
+    <div class="form-group">
+      <label>Données à inclure</label>
+      <select class="form-input" id="exportScope">
+        <option value="current">Élève courant uniquement</option>
+        <option value="class">Toute la classe courante</option>
+        <option value="all">Toutes les classes</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Format d'export</label>
+      <select class="form-input" id="exportFormat">
+        <option value="csv">CSV Pronote (séparateur point-virgule)</option>
+        <option value="xlsx">Excel (.xlsx)</option>
+      </select>
+    </div>
+    <div id="exportPreview" style="background:var(--paper);border-radius:8px;padding:12px;font-family:var(--mono);font-size:10px;color:var(--ink2);max-height:140px;overflow-y:auto;margin-bottom:4px;"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modalExport')">Annuler</button>
+      <button class="btn green" onclick="doExport()">Télécharger</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE RÈGLES DE CALCUL -->
+<div class="modal-bg" id="modalRegles">
+  <div class="modal regles-modal" style="width:640px;max-height:80vh;overflow-y:auto;">
+    <h2 style="margin-bottom:4px;">📐 Règles de calcul des moyennes</h2>
+    <p style="font-size:11px;color:#6b7c93;margin-bottom:16px;">Ces règles s'appliquent à tous les calculs de la grille HG-EMC.</p>
+
+    <h3>1. Niveau d'une sous-compétence (saisie manuelle)</h3>
+    <p>Un seul niveau manuel par sous-compétence. Le clic remplace le précédent. Re-clic = suppression.<br>
+    <strong>Pas de calcul</strong> — c'est une saisie directe N1/N2/N3/N4.</p>
+
+    <h3>2. Niveau d'une sous-compétence (historique multi-évaluations)</h3>
+    <p>Quand plusieurs évaluations existent (imports Ed.ai + saisie manuelle) :<br>
+    <code>moyenne arithmétique → Math.floor</code><br>
+    X.5 exact → niveau <strong>inférieur</strong> (prudent).<br>
+    Exemples : N2+N3 = 2.5 → <strong>N2</strong> · N3+N3+N4+N4 = 3.5 → <strong>N3</strong> · N3+N4+N4+N4 = 3.75 → <strong>N3</strong></p>
+
+    <h3>3. Bilan d'un domaine (ex : REP, ANA, ARG…)</h3>
+    <p>Moyenne des niveaux de toutes les sous-compétences évaluées du domaine :<br>
+    <code>moyenne des niveaux → Math.round</code><br>
+    X.5 exact → niveau <strong>supérieur</strong> (bienveillant — favorise l'élève en progression).<br>
+    Exemples : REP-1=N2, REP-2=N3 → moy=2.5 → <strong>N3</strong> · ANA×4 tous N3 → <strong>N3</strong></p>
+
+    <h3>4. Moyenne des domaines (pastille "Moy.")</h3>
+    <p>Moyenne des niveaux de bilan de chaque domaine évalué :<br>
+    <code>moyenne des bilans de domaine → Math.round</code><br>
+    Utilisée pour la pastille Moy., l'appréciation globale, le quartile et le percentile.<br>
+    Exemple : REP=N2, ANA=N3, ARG=N3 → (2+3+3)/3 = 2.67 → <strong>N3</strong></p>
+
+    <h3>5. Moyenne de classe (ligne inférieure)</h3>
+    <p>Pour chaque domaine : moyenne des bilans de domaine de chaque élève évalué :<br>
+    <code>moyenne des bilans élèves → Math.round</code><br>
+    Seuls les élèves ayant au moins 1 sous-compétence évaluée dans le domaine sont inclus.</p>
+
+    <h3>6. Quartile de classe</h3>
+    <p>Basé sur la moyenne des domaines de chaque élève :<br>
+    <strong>Q4</strong> ≥ 75e percentile · <strong>Q3</strong> 50-75e · <strong>Q2</strong> 25-50e · <strong>Q1</strong> &lt; 25e<br>
+    En cas d'égalité entre élèves, le tri est alphabétique.</p>
+
+    <h3>7. Import Ed.ai</h3>
+    <p>Conversion automatique : <code>A → N4 · B → N3 · C → N2 · D → N1</code><br>
+    Chaque import ajoute une entrée dans l'historique. Le niveau affiché est recalculé (règle 2).<br>
+    "Annuler dernier import" retire la dernière entrée Ed.ai de l'historique.</p>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:18px;">
+      <button class="btn" onclick="closeModal('modalRegles')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE CONVERTIR PRONOTE -->
+<div class="modal-bg" id="modalPronote">
+  <div class="modal" style="width:900px;max-height:85vh;overflow-y:auto;">
+    <h2 style="margin-bottom:6px;">🔄 Convertir pour Pronote</h2>
+    <p style="font-size:12px;color:#6b7c93;margin-bottom:4px;">
+      Tableau prêt à copier-coller dans la grille Pronote "Saisie des niveaux de maîtrise".<br>
+      <strong>Colonnes domaines</strong> : N1/N2/N3/N4 → sélectionner le niveau correspondant dans Pronote.<br>
+      <strong>∑ Notes</strong> : moyenne réelle si notes saisies, sinon conversion niveau→note (N1=5 · N2=11 · N3=14 · N4=18).
+    </p>
+    <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap;">
+      <select id="pronoteScope" onchange="renderPronoteTable()"
+        style="padding:5px 8px;border-radius:6px;border:1px solid var(--border);font-size:12px;font-family:var(--font);">
+        <option value="class">Toute la classe</option>
+        <option value="student">Élève courant seulement</option>
+      </select>
+      <select id="pronoteOrientation" onchange=""
+        style="padding:5px 8px;border-radius:6px;border:1px solid var(--border);font-size:12px;font-family:var(--font);">
+        <option value="landscape">Impression paysage (A4)</option>
+        <option value="portrait">Impression portrait (A4)</option>
+      </select>
+      <button onclick="copyPronoteTable()" style="padding:5px 14px;border-radius:7px;
+        background:#1d4ed8;color:white;border:none;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);">
+        📋 Copier (TSV)
+      </button>
+      <button onclick="printPronoteTable()" style="padding:5px 14px;border-radius:7px;
+        background:#14532d;color:white;border:none;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);">
+        🖨️ Imprimer A4
+      </button>
+      <span id="pronoteCopyMsg" style="font-size:11px;color:#166534;display:none;">✅ Copié !</span>
+    </div>
+    <div id="pronoteTableZone" style="overflow-x:auto;font-size:12px;"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+      <button class="btn" onclick="closeModal('modalPronote')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE IMPORT MODÈLE NOTES -->
+<div class="modal-bg" id="modalModele">
+  <div class="modal" style="width:580px;">
+    <h2 style="margin-bottom:6px;">📋 Importer depuis le Modèle notes</h2>
+    <p style="font-size:12px;color:#6b7c93;margin-bottom:6px;">
+      Importez un fichier CSV ou XLSX généré par le <em>Modèle import notes grille HG</em>.<br>
+      Les valeurs <strong>numériques /20</strong> sont converties en niveaux (≥80%=N4, ≥60%=N3, ≥40%=N2, &lt;40%=N1).<br>
+      Les valeurs <strong>N1/N2/N3/N4</strong> sont importées directement.
+    </p>
+    <div class="dropzone" id="modeleDropzone"
+         onclick="document.getElementById('modeleFileInput').click()"
+         ondragover="event.preventDefault();this.classList.add('drag')"
+         ondragleave="this.classList.remove('drag')"
+         ondrop="event.preventDefault();this.classList.remove('drag');processModeleImport(event.dataTransfer.files[0])">
+      <div style="font-size:28px;margin-bottom:6px;">📂</div>
+      <div style="font-weight:600;">Déposer le fichier CSV ou XLSX ici</div>
+      <div style="font-size:11px;color:#888;margin-top:4px;">ou cliquer pour parcourir</div>
+      <input type="file" id="modeleFileInput" accept=".csv,.xlsx,.xls" style="display:none"
+             onchange="processModeleImport(this.files[0])">
+    </div>
+    <div id="modelePreviewZone" style="display:none;margin-top:14px;">
+      <div id="modelePreview"></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+      <button class="btn" onclick="closeModal('modalModele');_modeleParsed=null;">Annuler</button>
+      <button class="btn blue" id="modeleBtnImport" style="display:none;" onclick="confirmModeleImport()">✅ Confirmer l'import</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE IMPORT ED.AI -->
+<div class="modal-bg" id="modalEdai">
+  <div class="modal" style="width:560px;">
+    <h2 style="margin-bottom:14px;">📥 Importer depuis Ed.ai</h2>
+    <p style="font-size:12px;color:#6b7c93;margin-bottom:14px;">
+      Importez un fichier CSV exporté depuis Ed.ai. Les valeurs A/B/C/D seront automatiquement converties en N4/N3/N2/N1 et ajoutées à l'historique de chaque compétence.
+    </p>
+    <div class="dropzone" id="edaiDropzone"
+         onclick="document.getElementById('edaiFileInput').click()"
+         ondragover="event.preventDefault();this.classList.add('drag')"
+         ondragleave="this.classList.remove('drag')"
+         ondrop="event.preventDefault();this.classList.remove('drag');processEdaiImport(event.dataTransfer.files[0])">
+      <div style="font-size:28px;margin-bottom:6px;">📂</div>
+      <div style="font-weight:600;">Déposer le fichier CSV Ed.ai ici</div>
+      <div style="font-size:11px;color:#888;margin-top:4px;">ou cliquer pour parcourir</div>
+      <input type="file" id="edaiFileInput" accept=".csv,.txt" style="display:none"
+             onchange="processEdaiImport(this.files[0])">
+    </div>
+    <div id="edaiPreviewZone" style="display:none;margin-top:14px;">
+      <div id="edaiPreview"></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+      <button class="btn" onclick="closeModal('modalEdai');_edaiParsed=null;">Annuler</button>
+      <button class="btn blue" id="edaiBtnImport" style="display:none;" onclick="confirmEdaiImport()">✅ Confirmer l'import</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <h1>HG-EMC<br>Grilles Pronote</h1>
+      <p>Philippe de Carlos · 2025-2026</p>
+    </div>
+
+    <div class="sb-section">Classes <span style="font-size:9px;opacity:.5;font-weight:400;text-transform:none;">(double-clic pour renommer)</span></div>
+    <div class="sb-actions">
+      <button class="sb-btn primary" onclick="openModal('modalClass')">+ Classe</button>
+      <button class="sb-btn" onclick="openStudentModal()" title="Gérer les élèves de la classe sélectionnée">👥 Élèves</button>
+    </div>
+    <div class="classes-list" id="classList"></div>
+
+    <div class="sb-section" id="studentSectionLabel" style="display:none;">Élèves</div>
+    <div class="student-list" id="studentList"></div>
+
+    <div style="padding:10px 12px;border-top:1px solid rgba(255,255,255,.1);margin-top:auto;">
+      <!-- Import / Export -->
+      <div class="sb-theme-sep">Import · Export</div>
+      <button class="sb-btn t-import" onclick="openImportEdai()" style="width:100%;">📥 Importer Ed.ai (CSV)</button>
+      <button class="sb-btn t-import" onclick="openImportModele()" style="width:100%;margin-top:6px;">📋 Import Modèle CSV / Excel</button>
+
+      <!-- Résultats -->
+      <div class="sb-theme-sep">Résultats</div>
+      <button class="sb-btn t-result" onclick="openExportUnified()" style="width:100%;">📊 Résultats CSV / Excel</button>
+      <!-- Convertir -->
+      <div class="sb-theme-sep">Convertir</div>
+      <button class="sb-btn t-convert" onclick="openPronoteConverter()" style="width:100%;">🔄 Convertir Pronote</button>
+
+      <!-- Effacement / Annuler -->
+      <div class="sb-theme-sep">Effacement</div>
+      <button class="sb-btn t-danger" onclick="clearStudentEvals()" style="width:100%;">🗑️ Effacer cet élève</button>
+      <button class="sb-btn t-danger" onclick="clearClassEvals()" style="width:100%;margin-top:6px;">🗑️ Effacer toute la classe</button>
+      <button class="sb-btn" onclick="clearLastImport()" style="width:100%;margin-top:6px;background:#7c3aed;border-color:#a78bfa;color:#ede9fe;">↩ Annuler dernier import</button>
+
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-area">
+
+    <!-- TOPBAR -->
+    <div class="topbar no-print">
+      <div>
+        <div class="topbar-title" id="topTitle">Sélectionnez ou créez une classe</div>
+        <div class="topbar-sub" id="topSub">Utilisez la barre latérale pour commencer</div>
+      </div>
+      <div id="studentDashboard" style="display:none; margin-left:18px; gap:10px; flex-wrap:wrap; align-items:center;"></div>
+      <div style="margin-left:auto;">
+        <button class="regles-btn" onclick="openModal('modalRegles')">📐 Règles de calcul</button>
+      </div>
+      <div class="top-actions">
+        <!-- Menu déroulant élève -->
+        <div id="studentSelectWrap" style="display:none; align-items:center; gap:8px;">
+          <button class="btn" onclick="prevStudent()" id="btnPrev" style="padding:6px 10px;">◀</button>
+          <select id="studentSelect"
+            onchange="selectStudent(this.value)"
+            style="min-width:200px; max-width:280px; padding:6px 12px; border-radius:8px;
+                   border:1.5px solid var(--border); font-size:13px; font-weight:600;
+                   font-family:var(--font); color:var(--ink); background:white; cursor:pointer;
+                   outline:none;">
+          </select>
+          <span id="studentNav" style="font-size:11px;color:var(--ink3);white-space:nowrap;"></span>
+          <button class="btn" onclick="nextStudent()" id="btnNext" style="padding:6px 10px;">▶</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-left:10px;">
+          <button onclick="window.print()" style="display:inline-flex;align-items:center;gap:5px;
+            padding:5px 12px;border-radius:8px;border:1.5px solid #86efac;
+            background:#14532d;color:white;font-size:11px;font-weight:600;cursor:pointer;
+            font-family:var(--font);">🖨️ Imprimer tout</button>
+          <button onclick="printBilanOnly()" style="display:inline-flex;align-items:center;gap:5px;
+            padding:5px 12px;border-radius:8px;border:1.5px solid #86efac;
+            background:#166534;color:white;font-size:11px;font-weight:600;cursor:pointer;
+            font-family:var(--font);">📋 Imprimer bilan</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- LEVEL TABS -->
+    <div class="level-strip" id="levelStrip" style="display:none;">
+      <span style="font-size:11px;font-weight:600;color:var(--ink3);margin-right:4px;">Niveau :</span>
+      <div id="levelTabs"></div>
+    </div>
+
+    <!-- SCALE -->
+    <div class="scale-strip">
+      <span style="font-size:10px;font-weight:700;color:var(--ink3);margin-right:4px;">Échelle Pronote :</span>
+      <span class="scale-item s1">N1 — Maîtrise insuffisante <em style="font-size:9px;margin-left:3px;">0–40%</em></span>
+      <span style="color:var(--border);">·</span>
+      <span class="scale-item s2">N2 — Maîtrise fragile <em style="font-size:9px;margin-left:3px;">40–60%</em></span>
+      <span style="color:var(--border);">·</span>
+      <span class="scale-item s3">N3 — Maîtrise satisfaisante <em style="font-size:9px;margin-left:3px;">60–80%</em></span>
+      <span style="color:var(--border);">·</span>
+      <span class="scale-item s4">N4 — Très bonne maîtrise <em style="font-size:9px;margin-left:3px;">80–100%</em></span>
+      <span class="special-item" style="margin-left:6px;">Absent</span>
+      <span class="special-item">Dispensé</span>
+      <span class="special-item">Aucune éval.</span>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content" id="mainContent">
+      <div class="empty">
+        <div class="empty-icon">📋</div>
+        <h2>Aucune classe sélectionnée</h2>
+        <p>Créez une classe avec le bouton <strong>+ Classe</strong> dans la barre latérale,<br>puis ajoutez des élèves avec <strong>+ Élèves</strong>.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  DONNÉES DE RÉFÉRENCE
+// ══════════════════════════════════════════════════════════════════
+const FIELD_MAP = {
+  "6e":"c6","5e":"c5","4e":"c4e","3e":"c3e",
+  "2nde":"c2","1re":"c1","hggsp1":"hggsp1",
+  "tle":"ctle","hggsptle":"hggsptle","sti":"csti"
+};
+const LEVEL_LABELS = {
+  "6e":"6e — Cycle 3","5e":"5e — C3→C4","4e":"4e — Cycle 4","3e":"3e — DNB",
+  "2nde":"2nde — LGT","1re":"1re LGT","hggsp1":"1re HGGSP",
+  "tle":"Tle LGT","hggsptle":"Tle HGGSP","sti":"Tle STI2D"
+};
+const NIV = [
+  {n:1,short:"N1",pronote:"Maîtrise insuffisante", eleve:"Ne réussit pas encore",   pct:"0–40%",  cls:"on-1"},
+  {n:2,short:"N2",pronote:"Maîtrise fragile",      eleve:"Est en voie de réussite", pct:"40–60%", cls:"on-2"},
+  {n:3,short:"N3",pronote:"Maîtrise satisfaisante",eleve:"Réussit souvent",         pct:"60–80%", cls:"on-3"},
+  {n:4,short:"N4",pronote:"Très bonne maîtrise",   eleve:"Réussit très bien",       pct:"80–100%",cls:"on-4"},
+];
+const DOM_COLORS = {REP:"#1a6fa8",ANA:"#2e9e6b",ARG:"#7b3fa8",CRO:"#c06020",COM:"#d63b6a",CRI:"#5a7a30",AUT:"#606060",CON:"#b45309"};
+const DOMAINS = [
+  {code:"REP",label:"Maîtriser les repères chronologiques et spatiaux"},
+  {code:"ANA",label:"Analyser des documents et s'approprier un questionnement HG"},
+  {code:"ARG",label:"Développer un discours construit, raisonné et argumenté"},
+  {code:"CRO",label:"Réaliser des représentations cartographiques"},
+  {code:"COM",label:"S'exprimer à l'écrit et à l'oral — Numérique"},
+  {code:"CRI",label:"Faire preuve d'esprit critique"},
+  {code:"AUT",label:"Autonomie, initiative et coopération"},
+  {code:"CON",label:"Mémoriser et restituer les connaissances essentielles en HG-EMC"},
+];
+const HTAGS = {
+  "#DAT":"Dates et bornes chronologiques","#ARGT":"Connaissances (faits, dates, acteurs)",
+  "#CO":"Connaissances : faits, notions, repères, acteurs — mémorisés et restitués avec précision",
+  "#LOC":"Précision des localisations","#LIEN":"Mettre en relation faits/espaces/périodes",
+  "#CONT":"Contextualisation","#PRES":"Présenter un document (NADI + contexte)",
+  "#INFOS":"Prélever des informations pertinentes","#CIT":"Citations entre guillemets",
+  "#PARA":"Ne pas paraphraser","#CONF":"Confronter et comparer des documents",
+  "#CRITIQUE":"Porter un regard critique","#SOURCE":"Utiliser des sources fiables",
+  "#PB":"Construire une problématique","#PLAN":"Structurer un plan argumenté",
+  "#JUS":"Justifier avec exemples précis","#VOC":"Lexique disciplinaire précis",
+  "#EX":"Exemples précis (date+lieu+acteur)","#CL":"Connecteurs logiques",
+  "#INTRO":"Rédiger une introduction complète","#ACC":"Accroche pertinente",
+  "#TR":"Transitions entre les parties","#CCL":"Conclusion générale",
+  "#FIN":"Ouverture pertinente","#FIG":"Figurés cartographiques adaptés",
+  "#FRA":"Qualité de la langue française","#EXP":"Clarté de la réflexion",
+  "#ATT":"Attitude à l'oral","#NUM":"Maîtrise des outils numériques",
+  "#SEARCH":"Mener une recherche documentaire",
+};
+const COMPETENCES = [
+  {dom:"REP",code:"REP-1a",label:"Repères chronologiques",sub:"Dates, périodes, durées, continuités et ruptures",hash:"#DAT #ARGT",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"REP",code:"REP-1b",label:"Repères spatiaux",sub:"Localisation, organisation des territoires",hash:"#LOC #ARGT",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"REP",code:"REP-2",label:"Changements d'échelle",sub:"Temporelle et spatiale",hash:"#DAT #LIEN",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"CONS",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"REP",code:"REP-3",label:"Contextualisation",sub:"Situer un événement/doc dans son contexte",hash:"#CONT #DAT",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"ANA",code:"ANA-1",label:"Présenter et contextualiser un document",sub:"Nature, auteur, date, source, contexte de production",hash:"#PRES #CONT #DAT",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"ANA",code:"ANA-2",label:"Prélever et comprendre des informations",sub:"Reformuler, citer, ne pas paraphraser",hash:"#INFOS #CIT #PARA",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"ANA",code:"ANA-3",label:"Confronter des documents",sub:"Comparer, points communs, différences",hash:"#CONF #LIEN",
+   c6:"",c5:"INTRO",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"ANA",code:"ANA-4",label:"Structurer une argumentation",sub:"Plan cohérent en lien avec la problématique",hash:"#PLAN #PB",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"ANA",code:"ANA-5",label:"Transposer un texte en croquis",sub:"Informations cartographiables, légende, figurés",hash:"#LOC #FIG #PLAN",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"ANA",code:"ANA-6",label:"Démarches historiques et géographiques",sub:"Acteurs, faits, dynamiques, ruptures, continuités",hash:"#LIEN #CONT",
+   c6:"",c5:"INTRO",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"ANA",code:"ANA-7",label:"Esprit critique face aux documents",sub:"Point de vue, biais, intentions — nuancer ou contester",hash:"#CRITIQUE #SOURCE #PARA",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"ARG",code:"ARG-0",label:"Connaissances",sub:"Mémoriser et restituer des connaissances exactes : faits, dates, notions, acteurs, repères",hash:"#CO",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"ARG",code:"ARG-1",label:"Connaissances spécifiques",sub:"Faits, dates, notions mobilisés de façon pertinente",hash:"#ARGT #VOC #DAT",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"ARG",code:"ARG-2",label:"Argumenter — méthode PEExC",sub:"Point – Explication – Exemple – Conclusion",hash:"#ARGT #EX #JUS #CL",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"ARG",code:"ARG-3",label:"Lexique disciplinaire",sub:"Vocabulaire précis, défini, approprié",hash:"#VOC",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"ARG",code:"ARG-4",label:"Utiliser des citations",sub:"Entre guillemets, expliquées, mises en perspective",hash:"#CIT #PARA",
+   c6:"",c5:"INTRO",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"ARG",code:"ARG-5",label:"Construire une introduction",sub:"Accroche – Contexte – Définition – Problématique – Plan",hash:"#INTRO #ACC #PB #PLAN",
+   c6:"",c5:"INTRO",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"ARG",code:"ARG-6",label:"Construire une conclusion",sub:"Bilan – Réponse à la problématique – Ouverture",hash:"#CCL #FIN",
+   c6:"",c5:"INTRO",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"ARG",code:"ARG-7",label:"Rédiger des transitions",sub:"Relier les parties en lien avec la problématique",hash:"#TR #PB",
+   c6:"",c5:"",c4e:"",c3e:"",c2:"INTRO",c1:"CONS",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:""},
+  {dom:"CRO",code:"CRO-1",label:"Localiser des informations",sub:"Précision des localisations sur fond de carte",hash:"#LOC",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"CRO",code:"CRO-2a",label:"Figurés adaptés et pertinents",sub:"Aplats, symboles, flèches — choix approprié",hash:"#FIG",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"CRO",code:"CRO-2b",label:"Légende structurée",sub:"Organisée, titrée, hiérarchisée en parties cohérentes",hash:"#FIG #PLAN",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"CRO",code:"CRO-2c",label:"Hiérarchisation et dynamiques",sub:"Hiérarchiser ; représenter flux, évolutions, tensions",hash:"#FIG #LIEN",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"COM",code:"COM-1",label:"Langue écrite",sub:"Orthographe, syntaxe, connecteurs, fluidité",hash:"#FRA #CL #EXP",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"COM",code:"COM-2",label:"Oral",sub:"Prise de parole, audibilité, discours maîtrisé",hash:"#ATT #EXP",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"COM",code:"COM-3",label:"Outils numériques",sub:"Choisir l'outil adapté, produire avec rigueur",hash:"#NUM",
+   c6:"",c5:"INTRO",c4e:"CONS",c3e:"CONS",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"COM",code:"COM-4",label:"Soin et présentation",sub:"Copie propre, lisible, sans rature",hash:"#FRA",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"CRI",code:"CRI-1",label:"Recherche documentaire",sub:"Mots-clés, sources fiables, recul critique",hash:"#SEARCH #SOURCE",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"CRI",code:"CRI-2",label:"Porter un regard critique",sub:"Point de vue, biais — nuancer avec ses connaissances",hash:"#CRITIQUE #SOURCE #LIEN",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"AUT",code:"AUT-1",label:"Prise d'initiative et autonomie",sub:"Avancer sans aide, demander de l'aide à bon escient",hash:"#EXP",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  {dom:"AUT",code:"AUT-2",label:"Travail en groupe",sub:"Coopérer, communiquer, réguler, se proposer comme tuteur",hash:"#EXP",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"CONS",c1:"ATT",hggsp1:"ATT",ctle:"ATT",hggsptle:"ATT",csti:"ATT"},
+  // CON
+  {dom:"CON",code:"CON-1",label:"Faits historiques et géographiques",sub:"Mémoriser et restituer des faits essentiels du chapitre",hash:"#CO",
+   c6:"INTRO",c5:"INTRO",c4e:"INTRO",c3e:"CONS",c2:"INTRO",c1:"INTRO",hggsp1:"INTRO",ctle:"CONS",hggsptle:"CONS",csti:"INTRO"},
+  {dom:"CON",code:"CON-2",label:"Dates, périodes et repères chronologiques",sub:"Retenir des dates clés et bornes de périodes du chapitre",hash:"#CO #DAT",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"INTRO",c1:"CONS",hggsp1:"CONS",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"CON",code:"CON-3",label:"Lieux, espaces, territoires et repères spatiaux",sub:"Identifier et localiser les espaces essentiels du chapitre",hash:"#CO #LOC",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"INTRO",c1:"CONS",hggsp1:"CONS",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"CON",code:"CON-4",label:"Acteurs, institutions, événements et objets d'étude",sub:"Reconnaître les acteurs et institutions essentiels du chapitre",hash:"#CO",
+   c6:"INTRO",c5:"INTRO",c4e:"CONS",c3e:"CONS",c2:"INTRO",c1:"INTRO",hggsp1:"INTRO",ctle:"CONS",hggsptle:"CONS",csti:"INTRO"},
+  {dom:"CON",code:"CON-5",label:"Notions essentielles du chapitre",sub:"Définir et utiliser les notions disciplinaires du chapitre",hash:"#CO #VOC",
+   c6:"INTRO",c5:"CONS",c4e:"CONS",c3e:"ATT",c2:"INTRO",c1:"CONS",hggsp1:"CONS",ctle:"ATT",hggsptle:"ATT",csti:"CONS"},
+  {dom:"CON",code:"CON-6",label:"Artefacts, processus et dispositifs",sub:"Connaître les artefacts et processus propres à la période étudiée",hash:"#CO",
+   c6:"INTRO",c5:"INTRO",c4e:"CONS",c3e:"CONS",c2:"INTRO",c1:"CONS",hggsp1:"CONS",ctle:"ATT",hggsptle:"ATT",csti:"INTRO"},
+];
+
+// ══════════════════════════════════════════════════════════════════
+//  STATE — persisté en localStorage
+// ══════════════════════════════════════════════════════════════════
+let STATE = {
+  classes: [],     // [{id,name,level,color,students:[{id,name}]}]
+  evals: {},       // {classId: {studentId: {compCode: {niv:1-4|null,obs:""}}}}
+  précisions: {},  // {classId: {studentId: "texte"}}
+  currentClass: null,
+  currentStudent: null,
+};
+
+function save() { try { localStorage.setItem("hg_pronote_v2", JSON.stringify(STATE)); } catch(e){} }
+function load() {
+  try {
+    const raw = localStorage.getItem("hg_pronote_v2");
+    if (raw) STATE = JSON.parse(raw);
+  } catch(e){}
+}
+
+function uid() { return Math.random().toString(36).slice(2,10); }
+
+// ══════════════════════════════════════════════════════════════════
+//  CLASSES
+// ══════════════════════════════════════════════════════════════════
+function createClass() {
+  const name  = document.getElementById("newClassName").value.trim();
+  const level = document.getElementById("newClassLevel").value;
+  const color = document.getElementById("newClassColor").value;
+  if (!name) return alert("Entrez un nom de classe.");
+  const cls = { id: uid(), name, level, color, students:[] };
+  STATE.classes.push(cls);
+  if (!STATE.evals[cls.id]) STATE.evals[cls.id] = {};
+  save();
+  closeModal("modalClass");
+  document.getElementById("newClassName").value = "";
+  renderSidebar();
+  selectClass(cls.id);
+}
+
+function deleteClass(id) {
+  if (!confirm("Supprimer cette classe et toutes ses évaluations ?")) return;
+  STATE.classes = STATE.classes.filter(c => c.id !== id);
+  delete STATE.evals[id];
+  if (STATE.currentClass === id) { STATE.currentClass = null; STATE.currentStudent = null; }
+  save(); renderSidebar(); renderMain();
+}
+
+function selectClass(id) {
+  STATE.currentClass = id;
+  const cls = STATE.classes.find(c => c.id === id);
+  if (!cls) return;
+  STATE.currentStudent = cls.students.length ? cls.students[0].id : null;
+  save(); renderSidebar(); renderMain();
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  GESTION DES ÉLÈVES
+// ══════════════════════════════════════════════════════════════════
+let importedNames = [];
+
+// Ouvrir la modal de gestion avec la liste courante
+function openStudentModal() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) { alert("Sélectionnez d'abord une classe."); return; }
+  document.getElementById("modalClassName").textContent = cls.name;
+  resetImport();
+  refreshCurrentStudentsList();
+  openModal("modalImport");
+}
+
+// Rafraîchir la liste actuelle dans la modal
+function refreshCurrentStudentsList() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return;
+  const section = document.getElementById("currentStudentsSection");
+  const listEl  = document.getElementById("currentStudentsList");
+  const countEl = document.getElementById("studentCountLabel");
+
+  if (!cls.students.length) {
+    section.style.display = "none";
+    return;
+  }
+  section.style.display = "block";
+  countEl.textContent = `(${cls.students.length} élève${cls.students.length>1?"s":""})`;
+  listEl.innerHTML = cls.students.map(s => {
+    const evCount = Object.values(STATE.evals[cls.id]?.[s.id]||{}).filter(e=>e.niv).length;
+    return `<div style="display:flex;align-items:center;justify-content:space-between;
+                        padding:7px 12px;border-bottom:1px solid var(--border);font-size:12px;">
+      <span>👤 <strong>${s.name}</strong>${evCount ? ` <span style="font-size:10px;color:#16a34a;">(${evCount} éval.)</span>` : ""}</span>
+      <button onclick="deleteStudent('${s.id}')"
+        style="background:none;border:none;color:#b91c1c;cursor:pointer;font-size:14px;
+               padding:0 4px;line-height:1;" title="Supprimer ${s.name}">✕</button>
+    </div>`;
+  }).join("");
+}
+
+// Ajouter un élève manuellement (1 à la fois)
+function addOneStudent() {
+  const input = document.getElementById("addOneName");
+  const name = input.value.trim();
+  if (!name) return;
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return;
+  if (cls.students.find(s => s.name.toLowerCase() === name.toLowerCase())) {
+    alert(`"${name}" est déjà dans la liste.`); return;
+  }
+  cls.students.push({ id: uid(), name });
+  if (!STATE.evals[cls.id]) STATE.evals[cls.id] = {};
+  if (!STATE.currentStudent) STATE.currentStudent = cls.students[0].id;
+  input.value = "";
+  save();
+  refreshCurrentStudentsList();
+  renderSidebar();
+  renderMain();
+}
+
+// Supprimer un élève (depuis la modal ou depuis la liste)
+function deleteStudent(sId) {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return;
+  const s = cls.students.find(s => s.id === sId);
+  if (!s) return;
+  const evCount = Object.values(STATE.evals[cls.id]?.[s.id]||{}).filter(e=>e.niv).length;
+  const msg = evCount
+    ? `Supprimer "${s.name}" ? Cet élève a ${evCount} évaluation(s) qui seront perdues.`
+    : `Supprimer "${s.name}" ?`;
+  if (!confirm(msg)) return;
+  cls.students = cls.students.filter(s => s.id !== sId);
+  if (STATE.evals[cls.id]) delete STATE.evals[cls.id][sId];
+  if (STATE.currentStudent === sId) {
+    STATE.currentStudent = cls.students.length ? cls.students[0].id : null;
+  }
+  save();
+  refreshCurrentStudentsList();
+  renderSidebar();
+  renderMain();
+}
+
+// Tout supprimer
+function clearAllStudents() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls || !cls.students.length) return;
+  if (!confirm(`Supprimer tous les ${cls.students.length} élèves et leurs évaluations ?`)) return;
+  cls.students = [];
+  STATE.evals[cls.id] = {};
+  STATE.currentStudent = null;
+  save();
+  refreshCurrentStudentsList();
+  renderSidebar();
+  renderMain();
+}
+
+// ── Import fichier ──────────────────────────────────────────────
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById("dropzone").classList.remove("drag");
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const ext = file.name.split(".").pop().toLowerCase();
+  if (ext === "csv") {
+    const reader = new FileReader();
+    reader.onload = e => parseCSV(e.target.result);
+    reader.readAsText(file, "utf-8");
+  } else if (["xlsx","xls"].includes(ext)) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const wb = XLSX.read(e.target.result, {type:"array"});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:""});
+      parseRows(rows);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+}
+
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, "");
+  const firstLine = text.split("\n")[0];
+  const hasSemicolon = firstLine.includes(";");
+
+  if (hasSemicolon) {
+    // Format Pronote complet : "NOM Prénom";"...";...
+    function parseLine(line) {
+      const result = []; let cur = "", inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQ = !inQ; continue; }
+        if (ch === ";" && !inQ) { result.push(cur.trim()); cur = ""; continue; }
+        cur += ch;
+      }
+      result.push(cur.trim()); return result;
+    }
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    parseRows(lines.map(parseLine));
+  } else {
+    // Format simplifié : 1 nom par ligne (colonne unique)
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    // Détecter si 1ère ligne est un en-tête
+    const firstIsHeader = /élève|nom|prenom|prénom/i.test(lines[0]);
+    const dataLines = firstIsHeader ? lines.slice(1) : lines;
+    importedNames = dataLines.filter(n => n.length > 1 && !/^\d{2}\//.test(n));
+    showImportPreview(importedNames);
+  }
+}
+
+function parseRows(rows) {
+  if (!rows.length) return;
+  importedNames = [];
+  const header = rows[0].map(h => h.toLowerCase().replace(/['"]/g,"").trim());
+  const nomIdx  = header.findIndex(h => h === "nom" || h.includes("last"));
+  const prenIdx = header.findIndex(h => h === "prénom" || h === "prenom" || h.includes("first"));
+
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row || !row[0] || !String(row[0]).trim()) continue;
+    let name = "";
+    if (nomIdx >= 0 && prenIdx >= 0) {
+      name = `${row[nomIdx]||""} ${row[prenIdx]||""}`.trim();
+    } else {
+      name = String(row[0]).replace(/['"]/g,"").trim();
+      if (/^\d{2}\/\d{2}\/\d{4}/.test(name) || !name) continue;
+    }
+    if (name && name.length > 1) importedNames.push(name);
+  }
+  showImportPreview(importedNames);
+}
+
+function showImportPreview(names) {
+  const section = document.getElementById("importPreviewSection");
+  const listEl  = document.getElementById("previewList");
+  const label   = document.getElementById("importPreviewLabel");
+  if (!names.length) { section.style.display="none"; return; }
+  section.style.display = "block";
+  label.textContent = `${names.length} élève(s) détecté(s) — vérifiez avant de confirmer`;
+  listEl.innerHTML = names.map(n =>
+    `<div style="padding:5px 12px;border-bottom:1px solid #f0f0f0;font-size:12px;">👤 ${n}</div>`
+  ).join("");
+}
+
+function confirmImport() {
+  if (!importedNames.length) return;
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return;
+  const replace = document.getElementById("replaceMode").checked;
+  if (replace) {
+    if (!confirm(`Remplacer les ${cls.students.length} élèves existants par les ${importedNames.length} élèves importés ?`)) return;
+    cls.students = [];
+    STATE.evals[cls.id] = {};
+  }
+  importedNames.forEach(name => {
+    if (!cls.students.find(s => s.name.toLowerCase() === name.toLowerCase())) {
+      cls.students.push({ id: uid(), name });
+    }
+  });
+  if (!STATE.evals[cls.id]) STATE.evals[cls.id] = {};
+  STATE.currentStudent = cls.students[0]?.id || null;
+  save();
+  resetImport();
+  refreshCurrentStudentsList();
+  renderSidebar();
+  renderMain();
+}
+
+function resetImport() {
+  importedNames = [];
+  const s = document.getElementById("importPreviewSection");
+  if (s) s.style.display = "none";
+  const fi = document.getElementById("fileInput");
+  if (fi) fi.value = "";
+  const rm = document.getElementById("replaceMode");
+  if (rm) rm.checked = false;
+}
+
+function selectStudent(sId) {
+  STATE.currentStudent = sId;
+  save(); renderSidebar(); renderMain();
+}
+
+function prevStudent() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return;
+  const idx = cls.students.findIndex(s => s.id === STATE.currentStudent);
+  if (idx > 0) selectStudent(cls.students[idx-1].id);
+}
+function nextStudent() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return;
+  const idx = cls.students.findIndex(s => s.id === STATE.currentStudent);
+  if (idx < cls.students.length - 1) selectStudent(cls.students[idx+1].id);
+}
+
+
+// ── CRITERES NIVEAU COMPETENCE (source : Académie de Grenoble, Cycle 4) ──────
+const CRITERES = {
+  "REP-1a": {
+    tip: `Se repérer dans le temps historique — Construire des repères historiques. Sous-compétences : situer un fait dans une époque ou une période donnée ; ordonner des faits les uns par rapport aux autres ; mettre en relation des faits d'une époque ; identifier des continuités et des ruptures. « Les repères peuvent correspondre à plusieurs entrées possibles : un événement unique (par exemple, le 11 novembre 1918) ou répété (les élections présidentielles), un moment (par exemple, l'âge industriel en France), une période (par exemple, la Renaissance). Les durées sont donc variables, le degré de précision divers. » — Source : fiche-ressource Eduscol, mai 2017`,
+    n1: `Ne met pas en relation un fait avec son époque ou dans une période<br>Repères du programme inexistants ou erronés<br>Connaît très peu d'événements et de périodes<br>Ne sait pas compléter ou lire une frise chronologique, ne fait pas la différence entre une période et un événement<br>Ne maîtrise pas le vocabulaire temporel`,
+    n2: `Met difficilement en relation un fait avec son époque ou dans une période<br>Repères incomplets et/ou imprécis<br>Connaît des événements et des périodes<br>Lit et complète une frise chronologique en faisant quelques erreurs<br>Maîtrise partiellement le vocabulaire temporel pour situer dans le temps`,
+    n3: `Met en relation un fait avec son époque ou dans une période<br>Connaît les repères du programme et sait en donner des caractéristiques<br>Situe événements et périodes les uns par rapport aux autres<br>Sait lire et compléter une frise chronologique, un schéma heuristique<br>Maîtrise le vocabulaire temporel ; utilise le lexique adapté pour évoquer différentes durées : année, décennie, siècle…`,
+    n4: `Mobilise avec aisance des repères temporels variés de tout le cycle 4<br>Identifie des continuités et des ruptures historiques<br>Sait lire, compléter et construire une frise chronologique, un schéma heuristique<br>Maîtrise finement le vocabulaire temporel<br>Sait choisir les repères pertinents pour définir un contexte, si besoin à différentes échelles temporelles`,
+  },
+  "REP-1b": {
+    tip: `Se repérer dans l'espace géographique — Sous-compétences : nommer et localiser les grands repères géographiques ; nommer, localiser et caractériser un lieu dans un espace géographique ; nommer, localiser et caractériser des espaces plus complexes ; situer des lieux et des espaces les uns par rapport aux autres ; utiliser des représentations analogiques et numériques des espaces à différentes échelles.`,
+    n1: `Ne nomme pas ou nomme quelques repères sans les localiser<br>N'identifie pas les échelles dans un document<br>Ne réussit pas à lire une carte ou un croquis ; ne sait pas situer un espace<br>Ne maîtrise pas les repères de l'orientation et leurs outils`,
+    n2: `Nomme des repères spatiaux, les localise de manière incomplète<br>Capable d'identifier des échelles dans un document en étant guidé<br>Situe de manière sommaire un espace<br>Utilise des repères de l'orientation et leurs outils de manière partielle`,
+    n3: `Nomme et localise les grands repères spatiaux<br>Identifie les échelles dans un document de manière autonome et les mobilise en étant guidé<br>Capable de situer un espace et de le caractériser en répondant à des questions<br>Mobilise des repères et émet des hypothèses (parfois maladroites)`,
+    n4: `Nomme et localise les grands repères spatiaux avec précision<br>Le changement d'échelle est compris et mis en œuvre de manière autonome<br>Capable de situer un espace, de le caractériser de manière autonome<br>Mobilise des repères et émet des hypothèses pertinentes`,
+  },
+  "REP-2": {
+    tip: `Changements d'échelle temporelle et spatiale — capacité à mobiliser différentes représentations du temps et de l'espace pour passer du local au global et vice-versa.`,
+    n1: `N'identifie pas les repères ni le contexte<br>Ne mobilise pas les changements d'échelle`,
+    n2: `Peut identifier des repères sans réussir à établir un contexte<br>Mobilise les changements d'échelle temporelles avec l'aide de l'enseignant`,
+    n3: `Utilise et met en lien des repères pour établir un contexte<br>Mobilise les changements d'échelles temporelles à l'aide de différentes représentations du temps`,
+    n4: `Sait choisir les repères pertinents pour définir un contexte, si besoin à différentes échelles temporelles<br>Mobilise aisément les changements d'échelle temporelles et spatiales à l'aide de différentes représentations`,
+  },
+  "REP-3": {
+    tip: `Contextualisation — situer un événement ou un document dans son contexte historique ou géographique en mobilisant des repères chronologiques et spatiaux.`,
+    n1: `Ne parvient pas à situer un fait dans une époque ou une période<br>Ne met pas en relation un document avec son contexte`,
+    n2: `Situe un fait dans une époque avec l'appui du professeur<br>Identifie partiellement le contexte d'un document`,
+    n3: `Situe événements et périodes les uns par rapport aux autres<br>Met en relation un document avec son contexte en utilisant un vocabulaire adapté`,
+    n4: `Mobilise avec aisance des repères variés pour contextualiser<br>Sait choisir les repères pertinents à différentes échelles pour définir un contexte`,
+  },
+  "ANA-1": {
+    tip: `Comprendre et contextualiser un document — identifier le document et son point de vue particulier ; comprendre le sens général d'un document. Source : Grilles d'aide au positionnement, Académie de Grenoble, Cycle 4.`,
+    n1: `Recopie quelques éléments d'identification<br>Ne repère pas les indices nécessaires à exprimer le sens général des documents`,
+    n2: `Identifie partiellement les documents et leurs points de vue<br>Comprend des aspects des documents ; repère quelques indices pour appréhender le thème traité`,
+    n3: `Fait des liens entre nature, contenu et point de vue ; situe les documents dans un contexte<br>Comprend le document dans son ensemble ; énonce le sens global en utilisant un vocabulaire adapté`,
+    n4: `Identifie finement l'intention du document et son contexte<br>Comprend les documents dans leur ensemble et en exprime clairement le sens général<br>Parvient à prendre du recul en repérant des implicites par confrontation avec des connaissances`,
+  },
+  "ANA-2": {
+    tip: `Extraire des informations pertinentes pour répondre à des questions portant sur un ou plusieurs documents, les classer, les hiérarchiser.`,
+    n1: `A des difficultés à comprendre les questions posées<br>Ne repère pas dans les documents les informations nécessaires pour répondre à des questions`,
+    n2: `Cerne de manière incomplète les questions posées<br>Repère quelques informations dans les documents pour répondre à des questions`,
+    n3: `Cerne l'essentiel des questions posées<br>Repère des informations dans les documents, les classe pour répondre à des questions`,
+    n4: `Cerne entièrement les questions posées<br>Repère les informations dans les documents, les hiérarchise pour répondre à des questions`,
+  },
+  "ANA-3": {
+    tip: `Confronter un document à ce qu'on peut connaître par ailleurs du sujet étudié ; utiliser ses connaissances pour expliciter, expliquer le document.`,
+    n1: `Ne fait pas de lien entre les documents et ses connaissances`,
+    n2: `Utilise ponctuellement des éléments de connaissances pour expliciter des éléments du document`,
+    n3: `Utilise des éléments de connaissances pertinents pour expliciter et donner sens aux documents`,
+    n4: `Utilise des connaissances variées et pertinentes pour expliquer et donner sens au document<br>Parvient à prendre du recul en repérant des implicites par la confrontation avec des connaissances`,
+  },
+  "ANA-4": {
+    tip: `Raisonner, justifier une démarche — poser des questions, formuler des hypothèses, vérifier, justifier une interprétation. Tâches possibles : enquête, tâche complexe, analyse et confrontation de documents, réponses écrites, oral.`,
+    n1: `L'élève ne parvient pas à questionner la tâche, à en saisir le fil directeur, ne cerne pas le sens des questions posées<br>La situation historique ou géographique proposée n'est pas comprise, d'où l'incapacité à formuler des hypothèses`,
+    n2: `L'élève peut poser des questions et analyser un sujet/une consigne avec l'appui du professeur<br>La situation est globalement comprise, mais les hypothèses formulées sont insuffisamment articulées`,
+    n3: `L'élève sait se poser des questions de manière autonome à partir d'un fil directeur ou d'une question complexe<br>La situation est comprise, des hypothèses en lien avec cette situation sont formulées<br>La vérification des hypothèses est méthodique ; les sources sont identifiées et citées`,
+    n4: `L'élève se pose des questions pertinentes et cerne l'enjeu de l'exercice/la question/la consigne<br>La bonne compréhension de la situation trouve son prolongement dans la formulation d'hypothèses pertinentes et opératoires<br>La vérification, méthodique, autorise leur validation et ouvre éventuellement sur leur nuance<br>Le croisement des sources permet d'identifier des points de vue différents`,
+  },
+  "ANA-5": {
+    tip: `Réaliser des productions graphiques et cartographiques — transposer un texte en croquis, choisir des figurés adaptés, organiser une légende hiérarchisée.`,
+    n1: `La production est muette, sans éléments de localisation<br>Le langage cartographique n'est pas compris et ses règles ne sont pas maîtrisées<br>L'élève ne réussit pas à organiser une légende et à choisir des figurés pertinents`,
+    n2: `Le croquis ne propose pas suffisamment d'éléments de localisation ou ceux-ci comportent beaucoup d'erreurs<br>Le langage cartographique est compris dans l'ensemble mais ses règles sont partiellement maîtrisées<br>L'élève identifie quelques grandes idées mais ne réussit pas à organiser la légende en thèmes cohérents`,
+    n3: `Les repères sont présents et exacts sur la production<br>Le langage cartographique est compris et ses règles maîtrisées ; l'élève est capable de les mettre en œuvre seul avec parfois quelques maladresses<br>L'élève construit une légende organisée en thèmes et choisit des figurés adaptés et hiérarchisés`,
+    n4: `Les repères sont hiérarchisés, un code d'écriture permet de les distinguer<br>L'élève met en œuvre le langage cartographique seul avec pertinence<br>L'élève construit une légende organisée en thèmes ; le choix des figurés et leur hiérarchisation sont pertinents ; la représentation des notions géographiques est maîtrisée (limite, pôle/centre…)`,
+  },
+  "ANA-6": {
+    tip: `Raisonner — justifier une démarche et les choix effectués ; vérifier des hypothèses en prenant appui sur des documents et en mobilisant des connaissances extérieures.`,
+    n1: `Les modalités de la vérification d'hypothèses ne sont pas appliquées, voire pas connues<br>La stratégie de validation est méconnue<br>L'élève ne sait pas justifier ses choix et ses propositions`,
+    n2: `La vérification des hypothèses est partielle et manque de rigueur<br>La validation se heurte à des difficultés d'exploitation des documents et/ou de mobilisation des sources<br>Un lien est établi, mais non justifié, entre les réponses apportées et les informations contenues dans les documents`,
+    n3: `La vérification des hypothèses est méthodique ; les sources autorisant la validation des hypothèses sont identifiées et citées ; l'élève est capable de croiser des sources<br>L'élève sait justifier les réponses obtenues et l'interprétation proposée en prenant appui sur les documents et/ou en mobilisant des connaissances extérieures`,
+    n4: `Les hypothèses sont validées de manière logique et démonstrative ; l'élève croise les sources pour identifier des points de vue différents<br>L'élève sait justifier les réponses obtenues et l'interprétation proposée en exploitant pleinement les documents proposés et en mobilisant des connaissances extérieures précises`,
+  },
+  "ANA-7": {
+    tip: `Exercer son esprit critique face aux documents — identifier le point de vue particulier d'un document, repérer ses biais, ses intentions, nuancer ou contester son contenu à l'aide de connaissances.`,
+    n1: `Recopie les éléments du document sans en évaluer la portée<br>Ne fait pas de lien entre les documents et ses connaissances<br>Ne prend pas de distance vis-à-vis des informations`,
+    n2: `Identifie partiellement les documents et leurs points de vue<br>Utilise ponctuellement des éléments de connaissances pour expliciter des éléments du document<br>Comprend en partie la production mais ne réussit pas à restituer le discours en prenant de la distance`,
+    n3: `Fait des liens entre nature, contenu et point de vue<br>Utilise des éléments de connaissances pertinents pour donner sens aux documents<br>Perçoit la distance critique nécessaire à avoir face à une production graphique sans toutefois pouvoir l'expliciter clairement`,
+    n4: `Identifie finement l'intention du document et son contexte<br>Parvient à prendre du recul en repérant des implicites par la confrontation avec des connaissances<br>Prend une distance critique qu'il peut expliciter`,
+  },
+  "ARG-1": {
+    tip: `Écrire en histoire-géographie — rédiger pour construire et organiser sa pensée dans un développement construit ou une analyse de document ; mobiliser des connaissances et des exemples.`,
+    n1: `Manque de connaissances et de vocabulaire en lien avec le sujet ou le document<br>Ne mobilise pas de repères chronologiques et spatiaux`,
+    n2: `Connaissances et vocabulaire limités et peu précis<br>Respect très partiel du format attendu`,
+    n3: `Mobilisation d'exemples tirés des connaissances ou de citations<br>Apport de notions et d'exemples ; intègre des repères chronologiques et spatiaux`,
+    n4: `Mobilisation d'exemples précis tirés des connaissances ou de citations<br>Intègre des repères chronologiques et spatiaux variés et pertinents`,
+  },
+  "ARG-2": {
+    tip: `Argumenter — développement construit ou analyse de document : développer un raisonnement articulé, argumenté, avec des exemples précis.`,
+    n1: `Le texte ne prend pas en compte la consigne : développement hors-sujet<br>Le texte n'est pas organisé et le développement est trop court`,
+    n2: `Le texte prend en compte partiellement la consigne : certains éléments sont hors sujet<br>Texte partiellement cohérent (idées juxtaposées), peu structuré, court`,
+    n3: `Le texte répond à la consigne en mobilisant la majorité des éléments attendus<br>Organisation du développement : cohérent et ordonné, utilisation de connecteurs logiques<br>Vocabulaire adapté, y compris disciplinaire ; respect de la longueur attendue`,
+    n4: `Le texte répond à la consigne : le sujet a été traité dans l'ensemble de ses dimensions<br>Argumentation construite et nuancée, mobilisant un vocabulaire riche et pertinent, notamment disciplinaire<br>Au-delà de la longueur attendue`,
+  },
+  "ARG-3": {
+    tip: `Lexique disciplinaire — s'approprier et utiliser un lexique spécifique en contexte en histoire-géographie.`,
+    n1: `Phrases très lacunaires, syntaxe incorrecte, vocabulaire inadapté`,
+    n2: `Erreurs de langue gênant la compréhension ; d'assez nombreuses erreurs de rédaction (orthographe, grammaire, syntaxe)`,
+    n3: `Rédaction globalement correcte ; des erreurs de langue sont présentes mais sans nuire au sens global<br>Vocabulaire adapté, y compris disciplinaire`,
+    n4: `Rédaction qui permet d'assurer l'intelligibilité du propos ; très peu d'erreurs<br>Vocabulaire riche et pertinent, notamment disciplinaire`,
+  },
+  "ARG-5": {
+    tip: `Construire une introduction — présenter le sujet, définir les termes, formuler une problématique, annoncer un plan.`,
+    n1: `Le texte ne prend pas en compte la consigne ; ne cerne pas le sens des questions posées`,
+    n2: `Prend en compte partiellement la consigne ; cerne de manière incomplète les questions posées`,
+    n3: `Répond à la consigne ; cerne l'essentiel des questions posées ; formule un plan cohérent`,
+    n4: `Répond à la consigne dans l'ensemble de ses dimensions ; cerne entièrement les questions posées`,
+  },
+  "ARG-6": {
+    tip: `Construire une conclusion — bilan, réponse à la problématique, ouverture éventuelle.`,
+    n1: `Ne produit pas de bilan ou bilan hors-sujet`,
+    n2: `Bilan partiel, non articulé à la problématique`,
+    n3: `Bilan cohérent, réponse à la problématique énoncée<br>Respect du format attendu`,
+    n4: `Bilan nuancé, argumentation construite, ouverture pertinente`,
+  },
+  "ARG-7": {
+    tip: `Rédiger des transitions — relier les parties d'un développement en lien avec la problématique.`,
+    n1: `Pas de transition ou transitions incohérentes`,
+    n2: `Transitions présentes mais peu articulées`,
+    n3: `Transitions cohérentes reliant les parties entre elles`,
+    n4: `Transitions construites et nuancées, articulées à la problématique`,
+  },
+  "CRO-1": {
+    tip: `Réaliser des productions graphiques et cartographiques — localiser des informations avec précision sur un fond de carte.`,
+    n1: `La production est muette, sans éléments de localisation`,
+    n2: `Le croquis ne propose pas suffisamment d'éléments de localisation ou ceux-ci comportent beaucoup d'erreurs`,
+    n3: `Les repères sont présents et exacts sur la production`,
+    n4: `Les repères sont hiérarchisés ; un code d'écriture permet de les distinguer`,
+  },
+  "CRO-2a": {
+    tip: `Figurés adaptés et pertinents — choisir les figurés appropriés (aplats, symboles, flèches) pour représenter des phénomènes géographiques.`,
+    n1: `Le langage cartographique n'est pas compris et ses règles ne sont pas maîtrisées`,
+    n2: `Le langage cartographique est compris dans l'ensemble mais ses règles sont partiellement maîtrisées dans la mise en œuvre`,
+    n3: `Le langage cartographique est compris et ses règles maîtrisées ; l'élève est capable de les mettre en œuvre seul avec parfois quelques maladresses`,
+    n4: `Le langage cartographique est compris et ses règles sont comprises ; l'élève est capable de les mettre en œuvre seul avec pertinence`,
+  },
+  "CRO-2b": {
+    tip: `Légende structurée — organiser une légende en thèmes hiérarchisés avec des figurés adaptés.`,
+    n1: `L'élève ne réussit pas à organiser une légende et à choisir des figurés pertinents ; ne sait pas ce que sont les notions géographiques ni comment les représenter`,
+    n2: `L'élève identifie quelques grandes idées mais ne réussit pas à organiser la légende en thèmes cohérents ; le choix des figurés est inégalement pertinent`,
+    n3: `L'élève construit une légende organisée en thèmes et choisit des figurés adaptés et hiérarchisés ; utilise un langage cartographique approprié (surface, linéaire, ponctuel)`,
+    n4: `L'élève construit une légende organisée en thèmes ; le choix des figurés et leur hiérarchisation sont pertinents ; la représentation des notions géographiques est maîtrisée (limite, pôle/centre…)`,
+  },
+  "CRO-2c": {
+    tip: `Hiérarchisation et dynamiques — représenter flux, évolutions, tensions ; hiérarchiser les informations cartographiques.`,
+    n1: `Ne représente pas les dynamiques ou de manière incohérente`,
+    n2: `Représente partiellement les dynamiques ; hiérarchisation insuffisante`,
+    n3: `Représente les dynamiques avec quelques maladresses ; hiérarchisation globalement cohérente`,
+    n4: `Représente les dynamiques avec pertinence et finesse ; hiérarchisation maîtrisée`,
+  },
+  "COM-1": {
+    tip: `Écrire en histoire-géographie — langue écrite : orthographe, syntaxe, connecteurs logiques, fluidité du propos.`,
+    n1: `Phrases très lacunaires, syntaxe incorrecte, vocabulaire inadapté`,
+    n2: `Erreurs de langue gênant la compréhension ; assez nombreuses erreurs d'orthographe, grammaire, syntaxe`,
+    n3: `Rédaction globalement correcte ; quelques erreurs de langue présentes mais sans nuire au sens global`,
+    n4: `Rédaction qui assure l'intelligibilité du propos ; très peu d'erreurs de rédaction`,
+  },
+  "COM-2": {
+    tip: `Pratiquer l'oral en histoire-géographie — s'exprimer à l'oral pour penser, communiquer et échanger ; interagir et argumenter. Ressource pour des observables de l'oral : https://oral.web.ac-grenoble.fr`,
+    n1: `Propos inaudibles, désordonnés, hors sujet ou quasi absents<br>Difficulté à prendre la parole ou à interagir<br>Posture et voix non maîtrisées`,
+    n2: `Expression compréhensible mais hésitante, avec silences et reprises ; idées peu organisées<br>Vocabulaire limité, phrases simples<br>Difficulté à tenir plus de quelques minutes ou à répondre aux questions<br>Posture peu adaptée, voix peu audible`,
+    n3: `S'exprime de façon claire et organisée : prend la parole de manière audible, construit un propos structuré, utilise des connecteurs logiques<br>Emploie le vocabulaire disciplinaire avec justesse ; utilise des repères chronologiques et spatiaux<br>Écoute les interventions des autres et y répond ; argumente un point de vue avec des exemples précis<br>Posture et gestion de la voix globalement adaptées`,
+    n4: `Expression fluide, convaincante, adaptée à la situation<br>Propos riches, hiérarchisés, bien structurés<br>Capacité à débattre, rebondir sur les interventions<br>Posture assurée : voix posée, regard vers l'auditoire, gestuelle pertinente<br>Autonomie dans la préparation et la prise de parole`,
+  },
+  "COM-3": {
+    tip: `S'informer dans le monde du numérique — connaître différents systèmes d'information, les utiliser ; trouver, sélectionner et exploiter des informations ; utiliser des moteurs de recherche, des dictionnaires et encyclopédies en ligne, des manuels numériques, des systèmes d'information géographique.`,
+    n1: `L'élève ne réussit pas à identifier les ressources numériques ni leurs différences<br>Ne sait pas identifier la fiabilité des ressources numériques<br>Ne prend pas de distance vis-à-vis des informations<br>N'utilise qu'un outil d'information<br>Ne sait pas formuler correctement une recherche : reprend les questions telles quelles dans le moteur`,
+    n2: `L'élève réussit à identifier des ressources numériques possibles et leurs usages mais ne les utilise pas toujours correctement<br>Sait qu'une distance critique est nécessaire mais éprouve des difficultés à identifier les ressources erronées<br>Il utilise avec des maladresses au moins deux outils d'informations<br>Formule des requêtes simples mais parfois mal ciblées`,
+    n3: `Réussit à identifier différentes ressources numériques possibles (dictionnaires, encyclopédies en ligne, sites, manuels numériques, SIG, etc.) et les utilise correctement<br>Identifie la fiabilité des ressources utilisées et adopte une démarche critique<br>Il utilise correctement au moins deux outils d'informations<br>Sait formuler des requêtes en identifiant des mots-clés<br>Se repère et sait naviguer sur un site internet pour obtenir les informations voulues, les sélectionne et les exploite correctement`,
+    n4: `Réussit à identifier les différentes ressources numériques possibles et les utilise pertinemment en les croisant<br>Identifie la fiabilité des ressources et adopte une démarche critique ; pense à croiser les sources pour vérifier les informations<br>Utilise plusieurs outils d'informations de manière pertinente<br>Sait formuler des requêtes en identifiant des mots-clés et affine le questionnement pour obtenir des informations pertinentes`,
+  },
+  "CRI-1": {
+    tip: `Recherche documentaire — trouver, sélectionner et exploiter des informations ; vérifier l'origine/la source des informations et leur pertinence ; exercer son esprit critique sur les données numériques.`,
+    n1: `Il ne réussit pas à s'orienter sur un site internet ; trouve des informations incomplètes et ne les sélectionne pas efficacement<br>N'identifie pas les références de ses sources ou de manière évasive`,
+    n2: `N'identifie qu'en partie les éléments d'un site internet qui lui permettent de naviguer ; trouve des informations pour répondre à la question posée et les sélectionne partiellement en réalisant un copier-coller<br>Identifie les références de ses sources mais de manière souvent incomplète`,
+    n3: `Se repère et sait naviguer sur un site internet pour obtenir les informations voulues ; les sélectionne et les exploite correctement pour répondre à la question posée sans faire de copier-coller<br>Identifie les références de ses sources correctement`,
+    n4: `Se repère et sait naviguer sur un site internet pour cibler les informations voulues ; les sélectionne et les exploite pertinemment pour répondre à la question posée en les reformulant<br>Identifie les références de ses sources de manière précise`,
+  },
+  "CRI-2": {
+    tip: `Porter un regard critique — identifier le point de vue particulier d'un document, repérer ses biais et ses intentions, nuancer avec ses connaissances.`,
+    n1: `Ne prend pas de distance vis-à-vis des informations<br>Ne fait pas de lien entre les documents et ses connaissances`,
+    n2: `Sait qu'une distance critique est nécessaire mais éprouve des difficultés à identifier les ressources erronées<br>Utilise ponctuellement des éléments de connaissances pour expliciter des éléments du document`,
+    n3: `Identifie la fiabilité des ressources utilisées et adopte une démarche critique<br>Utilise des éléments de connaissances pertinents pour donner sens aux documents`,
+    n4: `Identifie la fiabilité des ressources et adopte une démarche critique ; pense à croiser les sources pour vérifier les informations<br>Utilise des connaissances variées et pertinentes pour expliquer et donner sens au document<br>Parvient à prendre du recul en repérant des implicites`,
+  },
+  "AUT-2": {
+    tip: `Coopérer et mutualiser — organiser son travail dans le cadre d'un groupe pour élaborer une tâche commune et/ou une production collective et mettre à la disposition des autres ses compétences et ses connaissances. Adapter son rythme de travail à celui du groupe. Discuter, expliquer, confronter ses représentations, argumenter pour défendre ses choix. Note : ces éléments seront à adapter selon la modalité de coopération choisie par l'enseignant.`,
+    n1: `L'élève n'est pas actif dans le travail de groupe ; ne fait pas sa part du travail et ne respecte pas les règles du travail coopératif (niveau sonore, contrôle du temps, partage de la parole)<br>N'expose pas de connaissances ou seulement des connaissances floues voire erronées<br>N'écoute pas les autres pour compléter ses connaissances<br>Ne parvient pas à justifier ses choix et ses propositions`,
+    n2: `L'élève est irrégulièrement actif dans le travail de groupe ; ne parvient pas à assurer toute sa part du travail<br>Expose une ou deux connaissances et explique maladroitement aux autres comment il procède<br>Écoute peu les autres pour compléter ses connaissances<br>Peine à justifier ses choix et ses propositions`,
+    n3: `L'élève est actif dans le travail de groupe ; fait sa part du travail et respecte les règles du travail coopératif<br>Expose ses connaissances, explique aux autres comment il procède<br>Écoute les autres pour compléter ses connaissances et mieux effectuer la tâche<br>Justifie ses choix et ses propositions par des arguments<br>S'il a terminé sa part de travail plus tôt, il aide ses camarades moins en avance`,
+    n4: `L'élève est moteur dans le travail de groupe ; fait sa part du travail, respecte et fait respecter les règles du travail coopératif<br>Expose calmement ses connaissances, explique clairement aux autres comment il procède<br>Tient réellement compte des apports des autres pour compléter ses connaissances<br>Justifie clairement ses choix et ses propositions par des arguments<br>Aide efficacement ses camarades moins en avance`,
+  },
+};
+
+function critCells(code) {
+  const c = CRITERES[code];
+  if (!c) return `
+    <td class="crit-cell crit-n1">—</td>
+    <td class="crit-cell crit-n2">—</td>
+    <td class="crit-cell crit-n3">—</td>
+    <td class="crit-cell crit-n4">—</td>`;
+  function tipIcon(txt) {
+    if (!txt) return '';
+    const safe = txt.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    return `<span class="crit-tip-icon" data-tip="${safe}">i</span>`;
+  }
+  return `
+    <td class="crit-cell crit-n1">${c.n1}</td>
+    <td class="crit-cell crit-n2">${c.n2}</td>
+    <td class="crit-cell crit-n3">${c.n3}</td>
+    <td class="crit-cell crit-n4">${c.n4}${tipIcon(c.tip)}</td>`;
+}
+
+// ── OVERRIDES LABELS (persistance localStorage) ──────────────────
+const LABEL_KEY = "hg_grille_labels_v1";
+
+// ══════════════════════════════════════════════════════════════════
+//  EVALUATION — inclut niv (COMP) + notes N1/N2/N3
+// ══════════════════════════════════════════════════════════════════
+function getEv(classId, studentId, code) {
+  if (!STATE.evals[classId]) STATE.evals[classId] = {};
+  if (!STATE.evals[classId][studentId]) STATE.evals[classId][studentId] = {};
+  if (!STATE.evals[classId][studentId][code])
+    STATE.evals[classId][studentId][code] = {niv:null, obs:"", n1:"", n2:"", n3:"", n4:"", n5:"", history:[]};
+  // Assurer la rétrocompatibilité (anciens objets sans notes ou sans history)
+  const ev = STATE.evals[classId][studentId][code];
+  if (!("n1" in ev)) { ev.n1=""; ev.n2=""; ev.n3=""; ev.n4=""; ev.n5=""; }
+  if (!("n4" in ev)) { ev.n4=""; ev.n5=""; }
+  if (!("history" in ev)) { ev.history = []; }
+  return ev;
+}
+
+// Calcule le niveau affiché à partir de l'historique
+// Règle : niveau majoritaire ; si égalité → Math.floor(moyenne)
+function calcNiveauFromHistory(history) {
+  // Règle sous-compétence : Math.floor systématique
+  // X.5 exact → niveau inférieur (N2+N3=2.5→N2, N3+N3+N4+N4=3.5→N3)
+  if (!history || !history.length) return null;
+  const valid = history.filter(e => e.niv >= 1 && e.niv <= 4);
+  if (!valid.length) return null;
+  const avg = valid.reduce((a,b) => a + b.niv, 0) / valid.length;
+  return Math.min(4, Math.max(1, Math.floor(avg)));
+}
+
+function setNiv(code, n) {
+  if (!STATE.currentClass || !STATE.currentStudent) return;
+  const ev = getEv(STATE.currentClass, STATE.currentStudent, code);
+  const today = new Date().toISOString().slice(0,10);
+
+  // Supprimer TOUTES les entrées manuelles existantes (un seul slot manuel autorisé)
+  ev.history = ev.history.filter(e => e.source !== "manuel");
+
+  // Si l'élève re-clique sur le niveau déjà affiché → on le supprime (toggle off)
+  const wasNiv = ev.niv;
+  ev.niv = calcNiveauFromHistory(ev.history); // recalcul sans entrée manuelle
+  if (wasNiv === n && ev.history.length === 0) {
+    // Toggle off complet : rien à faire, ev.niv est déjà null
+  } else if (wasNiv === n) {
+    // Le niveau affiché était dicté par les imports Ed.ai → on ajoute quand même le manuel
+    ev.history.push({date: today, source:"manuel", niv:n});
+    ev.niv = calcNiveauFromHistory(ev.history);
+  } else {
+    // Nouveau niveau manuel → ajouter
+    ev.history.push({date: today, source:"manuel", niv:n});
+    ev.niv = calcNiveauFromHistory(ev.history);
+  }
+
+  save(); renderMain(); updateBilans();
+}
+
+function setNote(code, field, val) {
+  if (!STATE.currentClass || !STATE.currentStudent) return;
+  const ev = getEv(STATE.currentClass, STATE.currentStudent, code);
+  if (val === "" || val === null) {
+    ev[field] = "";
+  } else {
+    const num = parseFloat(val);
+    if (isNaN(num)) { ev[field] = ""; }
+    else { ev[field] = String(Math.min(20, Math.max(0, Math.round(num * 2) / 2))); }
+  }
+  save();
+  updateNoteResult(code);
+  updateBilans();
+}
+
+function updateNoteResult(code) {
+  const ev = getEv(STATE.currentClass, STATE.currentStudent, code);
+  const el = document.getElementById(`note-res-${code}`);
+  if (!el) return;
+  el.innerHTML = noteResultHtml(ev);
+}
+
+// Met à jour toutes les lignes bilan sans reconstruire tout le tableau
+function updateBilans() {
+  const cls = STATE.classes.find(c=>c.id===STATE.currentClass);
+  const stu = cls?.students.find(s=>s.id===STATE.currentStudent);
+  if (!cls||!stu) return;
+  const field = FIELD_MAP[cls.level];
+  const active = COMPETENCES.filter(c=>c[field]&&c[field]!=="");
+  // Regrouper par domaine
+  const domCodes = {};
+  active.forEach(c=>{if(!domCodes[c.dom])domCodes[c.dom]=[];domCodes[c.dom].push(c.code);});
+  Object.entries(domCodes).forEach(([dom,codes])=>{
+    const el = document.getElementById(`bilan-dom-${dom}`);
+    if (el) el.outerHTML = bilanDomHtml(dom, codes, cls.id, stu.id);
+  });
+  const elG = document.getElementById("bilan-global");
+  if (elG) elG.outerHTML = bilanGlobalHtml(active, cls.id, stu.id);
+}
+
+function noteResultHtml(ev) {
+  const vals = [ev.n1, ev.n2, ev.n3, ev.n4, ev.n5].map(v => parseFloat(v)).filter(v => !isNaN(v) && v >= 0 && v <= 20);
+  if (!vals.length) return `<div style="text-align:center;color:#ccc;font-size:11px;">—</div>`;
+  const avg = vals.reduce((a,b)=>a+b,0) / vals.length;
+  const pct = Math.round(avg / 20 * 100);
+  let niv, col;
+  if (pct >= 80)      { niv = "N4"; col = "var(--n4-txt)"; }
+  else if (pct >= 60) { niv = "N3"; col = "var(--n3-txt)"; }
+  else if (pct >= 40) { niv = "N2"; col = "var(--n2-txt)"; }
+  else                { niv = "N1"; col = "var(--n1-txt)"; }
+  return `<div style="text-align:center;font-weight:700;font-size:12px;color:${col};">
+    ${niv}<br><span style="font-size:9px;font-weight:400;opacity:.8;">${avg.toFixed(1)}/20 — ${pct}%</span>
+  </div>`;
+}
+
+function setNoteInput(inp, code, field) {
+  // Pendant la saisie : accepter mais ne pas encore valider (l'utilisateur tape encore)
+  setNote(code, field, inp.value);
+}
+
+function fixNoteInput(inp, code, field) {
+  // Au blur : clamp et afficher la valeur corrigée dans le champ
+  const ev = getEv(STATE.currentClass, STATE.currentStudent, code);
+  inp.value = ev[field] || "";
+  updateNoteResult(code);
+  updateBilans();
+}
+function startEditComp(el, code, field) {
+  if (el.querySelector("input")) return;
+  const comp = COMPETENCES.find(c=>c.code===code);
+  const current = comp ? comp[field] : el.textContent.trim();
+  const isBold = field === "label";
+  el.innerHTML = `<input style="width:100%;font-size:${isBold?'11':'10'}px;font-weight:${isBold?'600':'400'};
+    border:1.5px solid #f59e0b;border-radius:4px;padding:2px 5px;
+    background:#fffbeb;font-family:var(--font);outline:none;"
+    value="${current.replace(/"/g,'&quot;')}"
+    onblur="commitEditComp(this,'${code}','${field}')"
+    onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){cancelEditComp(this,'${code}','${field}');}">`;
+  const inp = el.querySelector("input");
+  inp.focus(); inp.select();
+  el.onclick = null;
+}
+
+function commitEditComp(inp, code, field) {
+  const val = inp.value.trim();
+  const parent = inp.parentElement;
+  const comp = COMPETENCES.find(c=>c.code===code);
+  if (val && comp) {
+    parent.textContent = val;
+  } else {
+    parent.textContent = comp ? comp[field] : "";
+  }
+  parent.onclick = () => startEditComp(parent, code, field);
+}
+
+function cancelEditComp(inp, code, field) {
+  const parent = inp.parentElement;
+  const comp = COMPETENCES.find(c=>c.code===code);
+  parent.textContent = comp ? comp[field] : "";
+  parent.onclick = () => startEditComp(parent, code, field);
+}
+
+function setObs(code, val) {
+  if (!STATE.currentClass || !STATE.currentStudent) return;
+  const ev = getEv(STATE.currentClass, STATE.currentStudent, code);
+  ev.obs = val; save();
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  RENDER SIDEBAR
+// ══════════════════════════════════════════════════════════════════
+function moveClass(id, dir) {
+  const idx = STATE.classes.findIndex(c=>c.id===id);
+  if (idx < 0) return;
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= STATE.classes.length) return;
+  const tmp = STATE.classes[idx];
+  STATE.classes[idx] = STATE.classes[newIdx];
+  STATE.classes[newIdx] = tmp;
+  save(); renderSidebar();
+}
+
+function renameClass(id, currentName) {
+  const span = document.getElementById(`cls-name-${id}`);
+  if (!span || span.querySelector("input")) return;
+  span.innerHTML = `<input id="rename-inp-${id}"
+    style="width:120px;font-size:12px;font-weight:600;font-family:var(--font);
+           background:#1e2a3a;border:1px solid #3b82f6;border-radius:5px;
+           color:white;padding:2px 6px;outline:none;"
+    value="${currentName.replace(/"/g,'&quot;')}"
+    onblur="commitRename('${id}',this.value)"
+    onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){cancelRename('${id}','${currentName.replace(/'/g,"\\'")}');}">`;
+  const inp = span.querySelector("input"); inp.focus(); inp.select();
+}
+function commitRename(id, val) {
+  const name = val.trim();
+  const cls = STATE.classes.find(c=>c.id===id);
+  if (cls && name) cls.name = name;
+  save(); renderSidebar(); renderMain();
+}
+function cancelRename(id, oldName) {
+  const cls = STATE.classes.find(c=>c.id===id);
+  if (cls) cls.name = oldName;
+  renderSidebar();
+}
+
+function renderSidebar() {
+  const cl = document.getElementById("classList");
+  cl.innerHTML = STATE.classes.length ? STATE.classes.map(cls => {
+    const totalEv = cls.students.reduce((acc, s) =>
+      acc + Object.values(STATE.evals[cls.id]?.[s.id]||{}).filter(e=>e.niv).length, 0);
+    return `<div class="class-item ${cls.id===STATE.currentClass?'active':''}" onclick="selectClass('${cls.id}')">
+      <div class="class-item-header">
+        <span class="class-dot" style="background:${cls.color};"></span>
+        <span class="class-name" id="cls-name-${cls.id}"
+              ondblclick="event.stopPropagation();renameClass('${cls.id}','${cls.name.replace(/'/g,"\\'")}');"
+              title="Double-cliquer pour renommer">${cls.name}</span>
+        <span class="class-level">${cls.level}</span>
+        <span class="class-count">${cls.students.length}é</span>
+        <span class="class-move" onclick="event.stopPropagation();" title="Déplacer">
+          <span onclick="moveClass('${cls.id}',-1)" title="Monter">▲</span>
+          <span onclick="moveClass('${cls.id}',1)" title="Descendre">▼</span>
+        </span>
+        <span class="class-del" onclick="event.stopPropagation();deleteClass('${cls.id}')">✕</span>
+      </div>
+      ${cls.id===STATE.currentClass && cls.students.length
+        ? `<div style="padding:0 10px 8px;font-size:10px;opacity:.5;">${totalEv} évaluation(s) saisie(s)</div>` : ""}
+    </div>`;
+  }).join("") : `<div style="padding:12px 14px;font-size:11px;opacity:.4;font-style:italic;">Aucune classe. Créez-en une.</div>`;
+
+  document.getElementById("studentSectionLabel").style.display = "none";
+  document.getElementById("studentList").innerHTML = "";
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  RENDER MAIN
+// ══════════════════════════════════════════════════════════════════
+function renderDashboard(cls, student, field) {
+  const dash = document.getElementById("studentDashboard");
+  if (!dash) return;
+
+  const active = COMPETENCES.filter(c => c[field] && c[field] !== "");
+  const doms = [...new Set(active.map(c => c.dom))];
+  const evs = STATE.evals[cls.id]?.[student.id] || {};
+
+
+
+  // Nombre de domaines ayant au moins 1 sous-compétence évaluée
+  const domsEvalues = doms.filter(dom => {
+    const codes = active.filter(c => c.dom === dom).map(c => c.code);
+    return codes.some(code => evs[code]?.niv);
+  }).length;
+
+  // Nombre de sous-compétences évaluées (niv non null)
+  const subsEvaluees = active.filter(c => evs[c.code]?.niv).length;
+
+  // Pourcentage de complétude
+  const pct = active.length ? Math.round(subsEvaluees / active.length * 100) : 0;
+
+  dash.style.display = "flex";
+  dash.innerHTML = `
+
+    <div class="dash-pill dp-doms">
+      <span class="dp-val">${domsEvalues}/${doms.length}</span>
+      <span class="dp-lbl">domaine${doms.length > 1 ? "s" : ""}</span>
+    </div>
+    <div class="dash-pill dp-subs">
+      <span class="dp-val">${subsEvaluees}/${active.length}</span>
+      <span class="dp-lbl">sous-comp.</span>
+    </div>
+    <div class="dash-pill dp-pct">
+      <span class="dp-val">${pct}%</span>
+      <span class="dp-lbl">complétude</span>
+    </div>
+  `;
+}
+
+function renderMain() {
+  const cls     = STATE.classes.find(c => c.id === STATE.currentClass);
+  const student = cls?.students.find(s => s.id === STATE.currentStudent);
+  const content = document.getElementById("mainContent");
+  const topTitle = document.getElementById("topTitle");
+  const topSub   = document.getElementById("topSub");
+  const selectWrap = document.getElementById("studentSelectWrap");
+  const sel      = document.getElementById("studentSelect");
+  const navSpan  = document.getElementById("studentNav");
+  const btnPrev  = document.getElementById("btnPrev");
+  const btnNext  = document.getElementById("btnNext");
+  const lvlStrip = document.getElementById("levelStrip");
+
+  // Aucune classe
+  if (!cls) {
+    topTitle.textContent = "Sélectionnez ou créez une classe";
+    topSub.textContent   = "Barre latérale → + Classe";
+    selectWrap.style.display = "none";
+    lvlStrip.style.display   = "none";
+    content.innerHTML = `<div class="empty"><div class="empty-icon">📋</div>
+      <h2>Aucune classe sélectionnée</h2>
+      <p>Créez une classe et importez vos élèves.</p></div>`;
+    return;
+  }
+
+  // Classe sans élève
+  if (!student) {
+    topTitle.textContent = cls.name;
+    topSub.textContent   = `${LEVEL_LABELS[cls.level]||cls.level} — Aucun élève`;
+    selectWrap.style.display = "none";
+    lvlStrip.style.display   = "none";
+    content.innerHTML = `<div class="empty"><div class="empty-icon">👥</div>
+      <h2>Aucun élève dans cette classe</h2>
+      <p>Cliquez sur <strong>+ Élèves</strong> pour importer votre liste Pronote.</p></div>`;
+    return;
+  }
+
+  // Mettre à jour le SELECT déroulant
+  selectWrap.style.display = "flex";
+  sel.innerHTML = cls.students.map((s, i) => {
+    const evCount = Object.values(STATE.evals[cls.id]?.[s.id]||{}).filter(e=>e.niv).length;
+    const badge   = evCount ? ` (${evCount}✓)` : "";
+    return `<option value="${s.id}" ${s.id===STATE.currentStudent?"selected":""}>${s.name}${badge}</option>`;
+  }).join("");
+
+  // Navigation Préc / Suiv
+  const idx = cls.students.findIndex(s => s.id === student.id);
+  btnPrev.style.display = idx > 0                         ? "" : "none";
+  btnNext.style.display = idx < cls.students.length - 1   ? "" : "none";
+  navSpan.textContent   = `${idx+1} / ${cls.students.length}`;
+
+  // Titre
+  topTitle.textContent = student.name;
+  topSub.textContent   = `${cls.name} · ${LEVEL_LABELS[cls.level]||cls.level}`;
+  lvlStrip.style.display = "none";
+
+  // Compétences actives
+  const field = FIELD_MAP[cls.level];
+  renderDashboard(cls, student, field); // après déclaration de field
+  const active = COMPETENCES.filter(c => c[field] && c[field] !== "");
+
+  // Build table — 12 colonnes :
+  // Code+Comp | Micros | Attendu | N1|N2|N3|N4 | Résultat-COMP | Note1|Note2|Note3 | Résultat-NOTE | Observations
+  let html = `<div class="grille-wrap"><table class="grille">
+    <thead>
+      <tr>
+        <th class="th-l" rowspan="2">Code &amp; Compétence<br>
+          <span style="font-size:9px;font-weight:400;opacity:.7;">✎ cliquer pour modifier</span></th>
+        <th class="th-hash" rowspan="2">Microcompétences</th>
+        <th style="width:65px;" rowspan="2">Attendu</th>
+        <th colspan="4" class="criteres-group-header">
+          <div class="crit-header-inner">
+            Critères Niveau Compétence
+            <span class="crit-tip-icon" data-tip="Ces critères sont issus des &laquo; Grilles d'aide au positionnement du niveau de maîtrise des compétences en Histoire-Géographie – Cycle 4 &raquo; (Académie de Grenoble). Ils constituent des aides au positionnement et peuvent se traduire en scores. Le niveau satisfaisant est le niveau attendu en fin de cycle 4.">i</span>
+          </div>
+        </th>
+        <th colspan="4" style="background:#5b21b6;border-bottom:1px solid #7c3aed;">
+          Niveau compétence (Pronote) — cliquer</th>
+        <th style="width:90px;background:#5b21b6;" rowspan="2">Résultat<br>COMP</th>
+        <th colspan="5" style="background:#9a3412;border-bottom:1px solid #ea580c;">
+          Évaluations /20</th>
+        <th style="width:90px;background:#9a3412;" rowspan="2">Résultat<br>NOTE</th>
+        <th style="width:90px;background:#111827;color:white;" rowspan="2">Niveau<br>final ★</th>
+        <th style="min-width:180px;" rowspan="2">Observations</th>
+      </tr>
+      <tr style="background:#2a3448;">
+        <th class="th-n1-crit" style="font-size:9px;padding:4px 3px;font-weight:600;width:150px;color:white;">Maîtrise insuffisante<br><span style="opacity:.8;">0–40%</span></th>
+        <th class="th-n2-crit" style="font-size:9px;padding:4px 3px;font-weight:600;width:150px;color:white;">Maîtrise fragile<br><span style="opacity:.8;">40–60%</span></th>
+        <th class="th-n3-crit" style="font-size:9px;padding:4px 3px;font-weight:600;width:150px;color:white;">Maîtrise satisfaisante<br><span style="opacity:.8;">60–80%</span></th>
+        <th class="th-n4-crit" style="font-size:9px;padding:4px 3px;font-weight:600;width:150px;color:white;">Très bonne maîtrise<br><span style="opacity:.8;">80–100%</span></th>
+        ${NIV.map(nl=>`<th style="font-size:9px;padding:4px 3px;font-weight:500;width:80px;background:#5b21b6;">
+          ${nl.pronote}<br><span style="opacity:.65;">${nl.pct}</span></th>`).join("")}
+        <th style="font-size:10px;padding:4px;background:#9a3412;">Éval 1</th>
+        <th style="font-size:10px;padding:4px;background:#9a3412;">Éval 2</th>
+        <th style="font-size:10px;padding:4px;background:#9a3412;">Éval 3</th>
+        <th style="font-size:10px;padding:4px;background:#9a3412;">Éval 4</th>
+        <th style="font-size:10px;padding:4px;background:#9a3412;">Éval 5</th>
+      </tr>
+    </thead><tbody>`;
+
+  let curDom = "";
+  let domCodes = {};
+
+  active.forEach(comp => {
+    const ev = getEv(cls.id, student.id, comp.code);
+    const attVal = comp[field];
+
+    if (comp.dom !== curDom) {
+      if (curDom) html += bilanDomHtml(curDom, domCodes[curDom]||[], cls.id, student.id);
+      curDom = comp.dom;
+      if (!domCodes[curDom]) domCodes[curDom] = [];
+      const dm = DOMAINS.find(d=>d.code===curDom);
+      html += `<tr class="dom-row"><td colspan="20" style="background:${DOM_COLORS[curDom]||'#666'};">
+        <span style="font-family:monospace;margin-right:8px;">${curDom}</span>${dm?.label||curDom}
+      </td></tr>`;
+    }
+    domCodes[curDom].push(comp.code);
+
+    const hashHtml = (comp.hash||"").split(" ").map(h =>
+      `<span class="hash-pill" data-tip="${(HTAGS[h]||'').replace(/"/g,'&quot;')}">${h}</span>`
+    ).join("");
+
+    const attCls = attVal==="M attendu"?"ATT":attVal;
+    const attTip = attCls==="INTRO"?"Compétence introduite à ce niveau":attCls==="CONS"?"Compétence en cours de consolidation":"Maîtrise attendue à ce niveau";
+    const attHtml = attVal
+      ? `<span class="att-pill att-${attCls}" data-tip="${attTip}">${attCls}</span>` : "—";
+
+    // 4 cases COMP
+    const nivHtml = NIV.map(nl => `
+      <td style="padding:3px;border-right:1px solid var(--border);width:80px;background:#f5f3ff;">
+        <div class="niv-btn ${ev.niv===nl.n?nl.cls:''}"
+             onclick="setNiv('${comp.code}',${nl.n})"
+             data-tip="${nl.pronote} — ${nl.eleve} (${nl.pct})">
+          ${nl.short}<br>
+          <span style="font-size:8px;opacity:.75;">${nl.eleve.split(' ').slice(0,3).join(' ')}</span>
+        </div>
+      </td>`).join("");
+
+    // Résultat-COMP
+    const histLabels = ev.history.length > 1
+      ? `<div style="font-size:8px;color:#888;margin-top:2px;line-height:1.3;">(${ev.history.map(h=>"N"+h.niv).join("-")})</div>`
+      : "";
+    const resCOMP = ev.niv
+      ? `<div style="text-align:center;font-weight:700;font-size:12px;color:${["","var(--n1-txt)","var(--n2-txt)","var(--n3-txt)","var(--n4-txt)"][ev.niv]};">
+          ${NIV[ev.niv-1].short}<br><span style="font-size:9px;font-weight:400;opacity:.7;">${NIV[ev.niv-1].pct}</span>
+          ${histLabels}
+        </div>`
+      : `<div style="text-align:center;color:#ccc;font-size:11px;">—</div>`;
+
+    // 5 cases Note
+    const noteHtml = ["n1","n2","n3","n4","n5"].map(nk => `
+      <td style="padding:4px;border-right:1px solid var(--border);background:#fff7ed;width:62px;">
+        <input type="number" min="0" max="20" step="0.5"
+          id="note-${comp.code}-${nk}"
+          value="${ev[nk]||''}"
+          placeholder="—"
+          style="width:100%;border:1px solid #d1fae5;border-radius:5px;padding:4px 5px;
+                 font-size:12px;font-weight:600;text-align:center;font-family:var(--font);
+                 background:white;outline:none;color:#166534;"
+          oninput="setNoteInput(this,'${comp.code}','${nk}')"
+          onblur="fixNoteInput(this,'${comp.code}','${nk}')"
+          onfocus="this.select()">
+      </td>`).join("");
+
+    // Résultat-NOTE
+    const resNOTE = `<td style="padding:4px;border-right:1px solid var(--border);background:#fff7ed;">
+      <div id="note-res-${comp.code}">${noteResultHtml(ev)}</div>
+    </td>`;
+
+    // Niveau final : fusion COMP + note
+    const nFinal = calcNiveauFinal(ev);
+    const nFinalColors = ["","var(--n1-txt)","var(--n2-txt)","var(--n3-txt)","var(--n4-txt)"];
+    const nFinalBgs = ["","var(--n1-bg)","var(--n2-bg)","var(--n3-bg)","var(--n4-bg)"];
+    const resFINAL = nFinal
+      ? `<td style="padding:4px;border-right:1px solid var(--border);background:#374151;text-align:center;">
+          <div style="font-weight:700;font-size:14px;color:${nFinalColors[nFinal]};">N${nFinal}</div>
+          <div style="font-size:9px;color:${nFinalColors[nFinal]};opacity:.85;">${NIV[nFinal-1]?.short||""}</div>
+        </td>`
+      : `<td style="padding:4px;border-right:1px solid var(--border);background:#374151;text-align:center;">
+          <span style="color:#9ca3af;">—</span>
+        </td>`;
+
+    html += `<tr class="data-row">
+      <td>
+        <span class="code-lbl">${comp.code}</span>
+        <div class="comp-name" style="cursor:pointer;"
+             onclick="startEditComp(this,'${comp.code}','label')"
+             title="✎ Cliquer pour modifier">${comp.label}</div>
+        <div class="comp-sub" style="cursor:pointer;"
+             onclick="startEditComp(this,'${comp.code}','sub')"
+             title="✎ Cliquer pour modifier">${comp.sub}</div>
+      </td>
+      <td>${hashHtml}</td>
+      <td style="text-align:center;">${attHtml}</td>
+      ${critCells(comp.code)}
+      ${nivHtml}
+      <td style="padding:4px;border-right:1px solid var(--border);background:#f5f3ff;">${resCOMP}</td>
+      ${noteHtml}
+      ${resNOTE}
+      ${resFINAL}
+      <td class="obs-cell">
+        <textarea class="obs-input" rows="2"
+          oninput="setObs('${comp.code}',this.value)">${ev.obs||""}</textarea>
+      </td>
+    </tr>`;
+  });
+
+  if (curDom) html += bilanDomHtml(curDom, domCodes[curDom]||[], cls.id, student.id);
+  html += bilanGlobalHtml(active, cls.id, student.id);
+  html += "</tbody></table></div>";
+  html += recapHtml(active, cls.id, student.id, student.name, cls.name);
+  content.innerHTML = html;
+  
+  // Ajouter précisions + bilan après un tiny délai
+  setTimeout(() => {
+    const sec = document.createElement('div');
+    sec.innerHTML = `
+      <div class="precisions-section">
+        <div class="precisions-titre">📝 Précisions supplémentaires</div>
+        <textarea class="precisions-input" id="precisionsInput" 
+          placeholder="Comportement, participation, contexte..."
+          style="min-height:120px;width:100%;padding:12px;border:1px solid #93c5fd;border-radius:6px;font-size:12px;resize:vertical;">${getPrecisions(STATE.currentClass, STATE.currentStudent)}</textarea>
+      </div>
+      <div class="bilan-textuel-section" style="margin-top:20px;">
+        <div class="bilan-textuel-titre">Appréciation globale</div>
+        <div class="bilan-textuel-contenu" id="bilanContent">Saisissez des évaluations pour générer une appréciation.</div>
+      </div>
+    `;
+    content.appendChild(sec);
+    
+    // Ajouter l'event listener à la textarea
+    const ta = document.getElementById('precisionsInput');
+    if (ta) ta.oninput = function() { setPrecisions(STATE.currentClass, STATE.currentStudent, this.value); };
+    
+    // Générer le bilan
+    updateBilanAffichage();
+  }, 0);
+}
+
+function getPrecisions(classId, studentId) {
+  if (!STATE.précisions) STATE.précisions = {};
+  if (!STATE.précisions[classId]) STATE.précisions[classId] = {};
+  return STATE.précisions[classId][studentId] || "";
+}
+
+function setPrecisions(classId, studentId, texte) {
+  if (!STATE.précisions) STATE.précisions = {};
+  if (!STATE.précisions[classId]) STATE.précisions[classId] = {};
+  STATE.précisions[classId][studentId] = texte;
+  save();
+  updateBilanAffichage();
+}
+
+function updateBilanAffichage() {
+  if (!STATE.currentClass || !STATE.currentStudent) return;
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return;
+  
+  const field = FIELD_MAP[cls.level];
+  const active = COMPETENCES.filter(c => c[field] && c[field] !== "");
+  const evs = active.map(c => getEv(cls.id, STATE.currentStudent, c.code));
+  const compEvs = evs.filter(e => e && e.niv);
+  
+  let bilanTexte = "";
+  if (compEvs.length === 0) {
+    bilanTexte = "Saisissez des évaluations pour générer une appréciation.";
+  } else {
+    // Même base que les pastilles : moyenne des niveaux de domaine (Math.round = bienveillant)
+    const doms = [...new Set(active.map(c => c.dom))];
+    const domNivs = doms.map(dom => calcDomAvgForStudent(dom, active, cls.id, STATE.currentStudent))
+                        .filter(n => n !== null);
+    const moyMoy = domNivs.length
+      ? Math.round(domNivs.reduce((a,b) => a+b, 0) / domNivs.length)
+      : null;
+
+    const niveaux = ["", "N1 — Maîtrise insuffisante", "N2 — Maîtrise fragile", "N3 — Maîtrise satisfaisante", "N4 — Très bonne maîtrise"];
+    const NIV_COL = ["","var(--n1-txt)","var(--n2-txt)","var(--n3-txt)","var(--n4-txt)"];
+
+    if (moyMoy) {
+      const domsEvalues = domNivs.length;
+      const detailDoms = doms.map(dom => {
+        const n = calcDomAvgForStudent(dom, active, cls.id, STATE.currentStudent);
+        return n ? `${dom} N${n}` : null;
+      }).filter(Boolean).join(" · ");
+
+      bilanTexte = `Moyenne des domaines : <strong style="color:${NIV_COL[moyMoy]}">${niveaux[moyMoy]}</strong>
+        <span style="font-size:11px;color:#888;"> · ${domsEvalues}/${doms.length} domaines évalués · ${detailDoms}</span>`;
+    }
+
+    const prec = getPrecisions(cls.id, STATE.currentStudent);
+    if (prec && prec.trim()) {
+      bilanTexte += `<br><span style="font-size:11px;color:#6b7c93;">Contexte : ${prec.trim()}</span>`;
+    }
+  }
+  
+  const bilanEl = document.getElementById('bilanContent');
+  if (bilanEl) bilanEl.innerHTML = bilanTexte;
+}
+
+function noteAvgForComp(ev) {
+  const vals = [ev.n1, ev.n2, ev.n3, ev.n4||"", ev.n5||""]
+    .map(v => parseFloat(v))
+    .filter(v => !isNaN(v) && v >= 0 && v <= 20);
+  return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+}
+
+function bilanDomHtml(dom, codes, cId, sId) {
+  const evs = codes.map(c => getEv(cId, sId, c));
+
+  // Bilan COMP — moyenne des niveaux saisis
+  const compEvs = evs.filter(e => e.niv);
+  const avgComp = compEvs.length
+    ? compEvs.reduce((a,b)=>a+b.niv,0)/compEvs.length : null;
+
+  // Bilan NOTE — moyenne des moyennes par compétence (1 valeur par compétence)
+  const compAvgs = evs.map(e => noteAvgForComp(e)).filter(v => v !== null);
+  const avgNote = compAvgs.length
+    ? compAvgs.reduce((a,b)=>a+b,0)/compAvgs.length : null;
+  const pctNote = avgNote !== null ? Math.round(avgNote/20*100) : null;
+  const nivNote = pctNote !== null
+    ? (pctNote>=80?"N4":pctNote>=60?"N3":pctNote>=40?"N2":"N1") : null;
+  const colNote = pctNote !== null
+    ? (pctNote>=80?"var(--n4-txt)":pctNote>=60?"var(--n3-txt)":pctNote>=40?"var(--n2-txt)":"var(--n1-txt)") : null;
+
+  // Toujours afficher le bilan, même vide
+  if (!compEvs.length && compAvgs.length === 0)
+    return `<tr id="bilan-dom-${dom}" class="bilan-dom">
+      <td colspan="3" style="font-size:11px;font-weight:700;padding:6px 10px;background:#f1f5f9;border-top:1px solid #e5e7eb;">
+        Bilan ${dom}<br><span style="font-size:9px;font-weight:400;color:#888;">${codes.length} sous-comp.</span>
+      </td>
+      <td colspan="4" style="background:#f1f5f9;border-top:1px solid #e5e7eb;"></td>
+      <td colspan="4" style="background:#f5f3ff;border-top:1px solid #e5e7eb;text-align:center;padding:5px;"><span style="color:#aaa;font-size:11px;">Aucune évaluation COMP</span></td>
+      <td style="background:#f5f3ff;border-top:1px solid #e5e7eb;text-align:center;"><span style="color:#aaa;">—</span></td>
+      <td colspan="5" style="background:#fff7ed;border-top:1px solid #e5e7eb;text-align:center;padding:5px;">
+        <span style="color:#aaa;font-size:11px;">Aucune note saisie</span>
+      </td>
+      <td style="background:#fff7ed;border-top:1px solid #e5e7eb;text-align:center;"><span style="color:#aaa;">—</span></td>
+      <td style="background:#111827;border-top:1px solid #e5e7eb;text-align:center;"><span style="color:#6b7280;">—</span></td>
+      <td style="border-top:1px solid #e5e7eb;"></td>
+    </tr>`;
+
+  // 20 colonnes : Code+Comp(1)+Micros(1)+Attendu(1) | Critères(4) | NIV(4) | COMP(1) | Éval1-5(5) | NOTE(1) | Obs(1)
+  // Couleurs zones : COMP = bleu indigo | NOTE = vert
+  const BG_COMP  = "#f5f3ff"; const BD_COMP  = "#e5e7eb"; const TX_COMP  = "#5b21b6";
+  const BG_NOTE  = "#fff7ed"; const BD_NOTE  = "#e5e7eb"; const TX_NOTE  = "#9a3412";
+  const BG_LABEL = "#f1f5f9";
+
+  const nivCompAffiché = avgComp !== null ? Math.round(avgComp) : null;
+  const colComp = nivCompAffiché ? ["","var(--n1-txt)","var(--n2-txt)","var(--n3-txt)","var(--n4-txt)"][nivCompAffiché] : "#aaa";
+  const bgComp  = nivCompAffiché ? ["","var(--n1-bg)","var(--n2-bg)","var(--n3-bg)","var(--n4-bg)"][nivCompAffiché] : "transparent";
+  const bgNote  = avgNote !== null ? ["","var(--n1-bg)","var(--n2-bg)","var(--n3-bg)","var(--n4-bg)"][pctNote>=80?4:pctNote>=60?3:pctNote>=40?2:1] : "transparent";
+  const colNoteN = avgNote !== null ? ["","var(--n1-txt)","var(--n2-txt)","var(--n3-txt)","var(--n4-txt)"][pctNote>=80?4:pctNote>=60?3:pctNote>=40?2:1] : "#aaa";
+
+  return `<tr id="bilan-dom-${dom}" class="bilan-dom">
+    <!-- Label bilan -->
+    <td colspan="3" style="font-size:11px;font-weight:700;padding:6px 10px;
+        background:${BG_LABEL};border-top:1px solid #e5e7eb;border-bottom:none;">
+      Bilan ${dom}<br><span style="font-size:9px;font-weight:400;color:#888;">${codes.length} sous-comp.</span>
+    </td>
+    <!-- 4 cellules vides pour les critères -->
+    <td colspan="4" style="background:#f1f5f9;border-top:1px solid #e5e7eb;border-bottom:none;"></td>
+    <!-- Zone COMP : sous "Niveau compétence (Pronote)" = 4 NIV -->
+    <td colspan="4" style="text-align:center;padding:5px;
+        background:#f5f3ff;border-top:1px solid #e5e7eb;border-bottom:none;">
+      ${avgComp !== null
+        ? `<div style="font-size:10px;color:${TX_COMP};font-weight:600;margin-bottom:2px;">Niveau compétence (COMP)</div>
+           <div style="font-size:13px;font-weight:700;color:${TX_COMP};">${avgComp.toFixed(2)}/4 — ${Math.round((avgComp-1)/3*100)}%</div>`
+        : `<span style="color:#aaa;font-size:11px;">COMP : —</span>`}
+    </td>
+    <!-- Résultat COMP : niveau affiché, fond couleur du niveau -->
+    <td style="text-align:center;padding:5px;
+        background:${bgComp};border-top:1px solid #e5e7eb;border-bottom:none;">
+      ${nivCompAffiché
+        ? `<div style="font-size:11px;font-weight:700;color:${colComp};">
+             N${nivCompAffiché}<br>
+             <span style="font-size:9px;font-weight:400;">${NIV[nivCompAffiché-1]?.short||""}</span>
+           </div>`
+        : `<span style="color:#aaa;">—</span>`}
+    </td>
+    <!-- Zone NOTE : 5 Éval = colspan 5, fond vert clair -->
+    <td colspan="5" style="text-align:center;padding:5px;
+        background:${BG_NOTE};border-top:1px solid #e5e7eb;border-bottom:none;">
+      ${avgNote !== null
+        ? `<div style="font-size:10px;color:${TX_NOTE};font-weight:600;margin-bottom:2px;">Moyenne notes (/20)</div>
+           <div style="font-size:13px;font-weight:700;color:${TX_NOTE};">${avgNote.toFixed(1)}/20 — ${pctNote}%</div>`
+        : `<span style="color:#aaa;font-size:11px;">NOTE : —</span>`}
+    </td>
+    <!-- Résultat NOTE : niveau affiché, fond couleur du niveau -->
+    <td style="text-align:center;padding:5px;
+        background:${bgNote};border-top:1px solid #e5e7eb;border-bottom:none;">
+      ${avgNote !== null
+        ? `<div style="font-size:11px;font-weight:700;color:${colNoteN};">
+             ${nivNote}<br>
+             <span style="font-size:9px;font-weight:400;">${pctNote}%</span>
+           </div>`
+        : `<span style="color:#aaa;">—</span>`}
+    </td>
+    <td style="border-top:1px solid #e5e7eb;background:#111827;text-align:center;padding:5px;border-bottom:none;">
+      ${(()=>{
+        const finNivs = codes.map(code => calcNiveauFinal(STATE.evals[cId]?.[sId]?.[code]||null)).filter(n=>n!==null);
+        if (!finNivs.length) return '<span style="color:#6b7280;">&#8212;</span>';
+        const nf = Math.round(finNivs.reduce((a,b)=>a+b,0)/finNivs.length);
+        const cols = ['','var(--n1-txt)','var(--n2-txt)','var(--n3-txt)','var(--n4-txt)'];
+        return '<strong style="color:'+cols[nf]+';font-size:13px;">N'+nf+'</strong><br><span style="font-size:9px;color:'+cols[nf]+';opacity:.85;">'+(NIV[nf-1]?.short||'')+'</span>';
+      })()}
+    </td>
+    <td style="border-top:1px solid #e5e7eb;border-bottom:none;"></td>
+  </tr>`;
+}
+
+function bilanGlobalHtml(active, cId, sId) {
+  const evs = active.map(c => getEv(cId, sId, c.code));
+
+  // COMP
+  const compEvs = evs.filter(e => e.niv);
+  const avgComp = compEvs.length ? compEvs.reduce((a,b)=>a+b.niv,0)/compEvs.length : null;
+  const niveauComp = avgComp
+    ? (avgComp>=3.5?"Très bonne maîtrise":avgComp>=2.5?"Maîtrise satisfaisante":avgComp>=1.5?"Maîtrise fragile":"Maîtrise insuffisante")
+    : null;
+
+  // NOTE — moyenne des moyennes par compétence
+  const compAvgs = evs.map(e => noteAvgForComp(e)).filter(v => v !== null);
+  const avgNote = compAvgs.length ? compAvgs.reduce((a,b)=>a+b,0)/compAvgs.length : null;
+  const pctNote = avgNote !== null ? Math.round(avgNote/20*100) : null;
+  const niveauNote = pctNote !== null
+    ? (pctNote>=80?"N4 — Très bonne maîtrise":pctNote>=60?"N3 — Maîtrise satisfaisante":pctNote>=40?"N2 — Maîtrise fragile":"N1 — Maîtrise insuffisante")
+    : null;
+
+  if (!avgComp && avgNote === null) return `<tr id="bilan-global"></tr>`;
+
+  return `<tr id="bilan-global" class="bilan-global">
+    <td colspan="20">
+      <span style="margin-right:24px;">
+        <strong>BILAN COMP</strong> — ${compEvs.length}/${active.length} évaluées
+        ${avgComp ? `· Moy. ${avgComp.toFixed(2)}/4 · ≈ ${Math.round((avgComp-1)/3*100)}% · ${niveauComp}` : ""}
+      </span>
+      ${avgNote !== null
+        ? `<span style="background:rgba(255,255,255,.15);padding:4px 12px;border-radius:6px;margin-left:8px;">
+            <strong>BILAN NOTE</strong> — ${compAvgs.length}/${active.length} évaluées
+            · Moy. ${avgNote.toFixed(1)}/20 · ${pctNote}% · ${niveauNote}
+           </span>`
+        : `<span style="opacity:.5;margin-left:16px;">BILAN NOTE : aucune note saisie</span>`}
+    </td>
+  </tr>`;
+}
+
+
+// ── Calcul niveau moyen d'un domaine pour un élève (Math.round = bienveillant)
+// Lecture sans créer d'entrée vide dans STATE
+function readEv(cId, sId, code) {
+  return STATE.evals[cId]?.[sId]?.[code] || null;
+}
+
+function calcDomAvgForStudent(dom, active, cId, sId) {
+  const codes = active.filter(c => c.dom === dom).map(c => c.code);
+  const nivs = codes.map(c => readEv(cId, sId, c)?.niv).filter(n => n);
+  if (!nivs.length) return null;
+  return Math.round(nivs.reduce((a,b) => a+b, 0) / nivs.length);
+}
+
+function calcDomAvgForClass(dom, active, cls) {
+  const codes = active.filter(c => c.dom === dom).map(c => c.code);
+  const studentAvgs = cls.students.map(s => {
+    const nivs = codes.map(c => readEv(cls.id, s.id, c)?.niv).filter(n => n);
+    if (!nivs.length) return null;
+    return nivs.reduce((a,b) => a+b, 0) / nivs.length;
+  }).filter(v => v !== null);
+  if (!studentAvgs.length) return null;
+  return Math.round(studentAvgs.reduce((a,b) => a+b, 0) / studentAvgs.length);
+}
+
+function calcGlobalAvgForStudent(active, cId, sId) {
+  const nivs = active.map(c => readEv(cId, sId, c.code)?.niv).filter(n => n);
+  if (!nivs.length) return null;
+  return nivs.reduce((a,b) => a+b, 0) / nivs.length;
+}
+// Moyenne des notes /20 d'un domaine pour un élève
+function calcDomNoteForStudent(dom, active, cId, sId) {
+  const codes = active.filter(c => c.dom === dom).map(c => c.code);
+  const avgs = codes.map(code => {
+    const ev = readEv(cId, sId, code);
+    if (!ev) return null;
+    const vals = [ev.n1,ev.n2,ev.n3,ev.n4||"",ev.n5||""].map(v=>parseFloat(v)).filter(v=>!isNaN(v)&&v>=0&&v<=20);
+    return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+  }).filter(v => v !== null);
+  return avgs.length ? avgs.reduce((a,b)=>a+b,0)/avgs.length : null;
+}
+// Même chose pour la classe (moyenne des moyennes élèves)
+function calcDomNoteForClass(dom, active, cls) {
+  const studentAvgs = cls.students.map(s => calcDomNoteForStudent(dom, active, cls.id, s.id)).filter(v => v !== null);
+  return studentAvgs.length ? studentAvgs.reduce((a,b)=>a+b,0)/studentAvgs.length : null;
+}
+// Note → niveau
+function noteToNivLabel(pct) {
+  return pct >= 80 ? 4 : pct >= 60 ? 3 : pct >= 40 ? 2 : 1;
+}
+// Alias global utilisé dans parseModeleCSV
+function noteToNiv(val) {
+  const n = parseFloat(val);
+  if (isNaN(n) || n < 0 || n > 20) return null;
+  return noteToNivLabel(Math.round(n / 20 * 100));
+}
+
+function recapHtml(active, cId, sId, sName, cName) {
+  const withData = active.filter(c => {
+    const ev = readEv(cId, sId, c.code);
+    return ev && (ev.niv || ev.n1 || ev.n2 || ev.n3 || ev.n4 || ev.n5);
+  });
+  if (!withData.length) return "";
+
+  const cls = STATE.classes.find(c => c.id === cId);
+  const doms = [...new Set(active.map(c => c.dom))];
+  const NIV_COLORS = ["","var(--n1-txt)","var(--n2-txt)","var(--n3-txt)","var(--n4-txt)"];
+  const NIV_BG    = ["","var(--n1-bg)","var(--n2-bg)","var(--n3-bg)","var(--n4-bg)"];
+  const NIV_BRD   = ["","var(--n1-brd)","var(--n2-brd)","var(--n3-brd)","var(--n4-brd)"];
+
+  // ── Calcul moyenne des moyennes de domaine (Math.round = bienveillant)
+  function domPill(niv, label, big, tip) {
+    const sz = big ? "16px" : "13px";
+    const pd = big ? "6px 14px" : "4px 14px";
+    const bd = big ? "1.5px solid" : "1px dashed";
+    const tipAttr = tip ? `data-tip="${tip}"` : "";
+    const cursor = tip ? "cursor:help;" : "";
+    if (!niv) return `<div ${tipAttr} style="display:inline-flex;flex-direction:column;align-items:center;
+      padding:${pd};border-radius:10px;border:${bd} #ddd;background:#f5f5f5;min-width:64px;margin:3px;${cursor}">
+      <span style="font-size:${sz};font-weight:700;color:#ccc;">—</span>
+      <span style="font-size:9px;color:#aaa;margin-top:2px;">${label}</span></div>`;
+    const op = big ? "" : "opacity:.75;";
+    return `<div ${tipAttr} style="display:inline-flex;flex-direction:column;align-items:center;
+      padding:${pd};border-radius:10px;border:${bd} ${NIV_BRD[niv]};
+      background:${NIV_BG[niv]};${op}min-width:64px;margin:3px;${cursor}">
+      <span style="font-size:${sz};font-weight:700;color:${NIV_COLORS[niv]};">N${niv}</span>
+      <span style="font-size:9px;color:${NIV_COLORS[niv]};opacity:.85;margin-top:2px;font-weight:600;">${label}</span>
+    </div>`;
+  }
+
+  // Niveaux par domaine pour l'élève
+  const domNivsEleve = doms.map(dom => calcDomAvgForStudent(dom, active, cId, sId));
+  // Moyenne des moyennes élève (Math.round)
+  const domNivsEleveValid = domNivsEleve.filter(n => n !== null);
+  const moyMoyEleve = domNivsEleveValid.length
+    ? Math.round(domNivsEleveValid.reduce((a,b)=>a+b,0) / domNivsEleveValid.length)
+    : null;
+
+  // Niveaux par domaine pour la classe
+  const domNivsClasse = doms.map(dom => calcDomAvgForClass(dom, active, cls));
+  // Moyenne des moyennes classe (Math.round)
+  const domNivsClasseValid = domNivsClasse.filter(n => n !== null);
+  const moyMoyClasse = domNivsClasseValid.length
+    ? Math.round(domNivsClasseValid.reduce((a,b)=>a+b,0) / domNivsClasseValid.length)
+    : null;
+
+  // ── Tooltips domaines élève
+  const tipEleve = dom => {
+    const codes = active.filter(c => c.dom === dom);
+    const lines = codes.map(c => {
+      const n = readEv(cId, sId, c.code)?.niv;
+      return `${c.code} : ${n ? 'N'+n : '—'}`;
+    }).join('&#10;');
+    const classeNiv = calcDomAvgForClass(dom, active, cls);
+    return `Domaine ${dom} — résultat élève&#10;${lines}&#10;&#10;Moyenne classe : ${classeNiv ? 'N'+classeNiv : '—'}&#10;Règle : Math.round (bienveillant)`;
+  };
+  const tipClasse = dom => {
+    const codes = active.filter(c => c.dom === dom);
+    const eleveCount = cls.students.filter(s => {
+      return codes.some(c => readEv(cls.id, s.id, c.code)?.niv);
+    }).length;
+    return `Domaine ${dom} — moyenne de classe&#10;${eleveCount}/${cls.students.length} élèves évalués&#10;Règle : Math.round des moyennes de domaine par élève`;
+  };
+  const tipMoyEleve = () => {
+    const lines = doms.map((d,i) => domNivsEleve[i] ? `${d} : N${domNivsEleve[i]}` : `${d} : —`).join('&#10;');
+    return `Moyenne des domaines évalués&#10;${lines}&#10;&#10;Résultat : ${moyMoyEleve ? 'N'+moyMoyEleve : '—'}&#10;Règle : Math.round`;
+  };
+  const tipMoyClasse = () => {
+    const lines = doms.map((d,i) => domNivsClasse[i] ? `${d} : N${domNivsClasse[i]}` : `${d} : —`).join('&#10;');
+    return `Moyenne des domaines — classe&#10;${lines}&#10;&#10;Résultat : ${moyMoyClasse ? 'N'+moyMoyClasse : '—'}&#10;Règle : Math.round`;
+  };
+
+  // ── Pastilles élève : domaines + séparateur + moyenne des moyennes
+  const pillsEleve = [
+    ...doms.map((dom,i) => domPill(domNivsEleve[i], dom, true, tipEleve(dom))),
+    `<div style="width:1px;background:#ddd;margin:3px 6px;align-self:stretch;"></div>`,
+    domPill(moyMoyEleve, "Moy.", true, tipMoyEleve())
+  ].join("");
+
+  // ── Pastilles classe : domaines + séparateur + moyenne des moyennes
+  const pillsClasse = [
+    ...doms.map((dom,i) => domPill(domNivsClasse[i], dom, false, tipClasse(dom))),
+    `<div style="width:1px;background:#ddd;margin:3px 6px;align-self:stretch;"></div>`,
+    domPill(moyMoyClasse, "Moy.", false, tipMoyClasse())
+  ].join("");
+
+  // ── Pastilles NOTES par domaine ───────────────────────────────────
+  // Fonction pastille note (orange)
+  function notePill(avg, label, big, tip) {
+    const sz = big ? "15px" : "12px";
+    const pd = big ? "6px 12px" : "4px 12px";
+    const bd = big ? "1.5px solid" : "1px dashed";
+    const tipAttr = tip ? `data-tip="${tip}"` : "";
+    const cursor = tip ? "cursor:help;" : "";
+    if (avg === null) return `<div ${tipAttr} style="display:inline-flex;flex-direction:column;align-items:center;
+      padding:${pd};border-radius:10px;border:${bd} #ddd;background:#f5f5f5;min-width:64px;margin:3px;${cursor}">
+      <span style="font-size:${sz};font-weight:700;color:#ccc;">—</span>
+      <span style="font-size:9px;color:#aaa;margin-top:2px;">${label}</span></div>`;
+    const pct = Math.round(avg/20*100);
+    const niv = noteToNivLabel(pct);
+    const col = ["","var(--n1-txt)","var(--n2-txt)","var(--n3-txt)","var(--n4-txt)"][niv];
+    const bg  = ["","var(--n1-bg)","var(--n2-bg)","var(--n3-bg)","var(--n4-bg)"][niv];
+    const brd = ["","var(--n1-brd)","var(--n2-brd)","var(--n3-brd)","var(--n4-brd)"][niv];
+    const op = big ? "" : "opacity:.75;";
+    return `<div ${tipAttr} style="display:inline-flex;flex-direction:column;align-items:center;
+      padding:${pd};border-radius:10px;border:${bd} ${brd};background:${bg};${op}min-width:64px;margin:3px;${cursor}">
+      <span style="font-size:${sz};font-weight:700;color:${col};">${avg.toFixed(1)}</span>
+      <span style="font-size:8px;color:${col};opacity:.8;margin-top:1px;">${pct}% · ${label}</span>
+    </div>`;
+  }
+
+  // Notes par domaine élève
+  const domNotesEleve = doms.map(dom => calcDomNoteForStudent(dom, active, cId, sId));
+  const domNotesEleveValid = domNotesEleve.filter(v => v !== null);
+  const moyNoteEleve = domNotesEleveValid.length ? domNotesEleveValid.reduce((a,b)=>a+b,0)/domNotesEleveValid.length : null;
+
+  // Notes par domaine classe
+  const domNotesClasse = doms.map(dom => calcDomNoteForClass(dom, active, cls));
+  const domNotesClasseValid = domNotesClasse.filter(v => v !== null);
+  const moyNoteClasse = domNotesClasseValid.length ? domNotesClasseValid.reduce((a,b)=>a+b,0)/domNotesClasseValid.length : null;
+
+  // Tooltips notes
+  const tipNoteEleve = dom => {
+    const codes = active.filter(c => c.dom === dom);
+    const lines = codes.map(c => {
+      const ev = readEv(cId, sId, c.code);
+      const vals = ev ? [ev.n1,ev.n2,ev.n3,ev.n4||"",ev.n5||""].filter(v=>v!=="") : [];
+      return `${c.code} : ${vals.length ? vals.join(", ") + "/20" : "—"}`;
+    }).join("&#10;");
+    return `Notes domaine ${dom} — élève&#10;${lines}`;
+  };
+  const tipNoteClasse = dom => {
+    const count = cls.students.filter(s => calcDomNoteForStudent(dom, active, cls.id, s.id) !== null).length;
+    return `Notes domaine ${dom} — classe&#10;${count}/${cls.students.length} élèves avec notes`;
+  };
+  const tipMoyNoteEleve = () => {
+    const lines = doms.map((d,i) => domNotesEleve[i]!==null ? `${d} : ${domNotesEleve[i].toFixed(1)}/20` : `${d} : —`).join("&#10;");
+    return `Moyenne des notes par domaine — élève&#10;${lines}`;
+  };
+  const tipMoyNoteClasse = () => {
+    const lines = doms.map((d,i) => domNotesClasse[i]!==null ? `${d} : ${domNotesClasse[i].toFixed(1)}/20` : `${d} : —`).join("&#10;");
+    return `Moyenne des notes par domaine — classe&#10;${lines}`;
+  };
+
+  const pillsNoteEleve = [
+    ...doms.map((dom,i) => notePill(domNotesEleve[i], dom, true, tipNoteEleve(dom))),
+    `<div style="width:1px;background:#ddd;margin:3px 6px;align-self:stretch;"></div>`,
+    notePill(moyNoteEleve, "Moy.", true, tipMoyNoteEleve())
+  ].join("");
+
+  const pillsNoteClasse = [
+    ...doms.map((dom,i) => notePill(domNotesClasse[i], dom, false, tipNoteClasse(dom))),
+    `<div style="width:1px;background:#ddd;margin:3px 6px;align-self:stretch;"></div>`,
+    notePill(moyNoteClasse, "Moy.", false, tipMoyNoteClasse())
+  ].join("");
+
+  // Quartile + percentile notes
+  let rangNoteHtml = "";
+  if (moyNoteEleve !== null) {
+    const allNoteAvgs = cls.students.map(s => {
+      const domAvgs = doms.map(d => calcDomNoteForStudent(d, active, cls.id, s.id)).filter(v => v !== null);
+      const avg = domAvgs.length ? domAvgs.reduce((a,b)=>a+b,0)/domAvgs.length : null;
+      return {id: s.id, avg};
+    }).filter(s => s.avg !== null).sort((a,b) => b.avg - a.avg);
+    const total = allNoteAvgs.length;
+    const rang = allNoteAvgs.findIndex(s=>s.id===sId)+1;
+    const percentile = total>1 ? Math.round((1-(rang-1)/(total-1))*100) : 100;
+    const quartile = percentile>=75?4:percentile>=50?3:percentile>=25?2:1;
+    const qLabels = ["","Q1 — En difficulté","Q2 — En progression","Q3 — Dans la norme","Q4 — En réussite"];
+    const qColors = ["","#b91c1c","#92400e","#166534","#1e40af"];
+    const qBgs    = ["","#fee2e2","#fef3c7","#dcfce7","#dbeafe"];
+    const qBrds   = ["","#fca5a5","#fcd34d","#86efac","#93c5fd"];
+    const qTip = `Quartile notes dans la classe&#10;${qLabels[quartile]}&#10;Percentile : ${percentile}`;
+    rangNoteHtml = `
+      <div data-tip="${qTip}" style="display:inline-flex;flex-direction:column;align-items:center;
+        padding:6px 14px;border-radius:10px;border:1.5px solid ${qBrds[quartile]};
+        background:${qBgs[quartile]};margin:3px;min-width:64px;cursor:help;">
+        <span style="font-size:15px;font-weight:700;color:${qColors[quartile]};">Q${quartile}</span>
+        <span style="font-size:9px;color:${qColors[quartile]};opacity:.85;margin-top:2px;font-weight:600;">quartile</span>
+      </div>
+      <div data-tip="P${percentile} — ${percentile}% des élèves ont une moyenne de notes inférieure ou égale."
+        style="display:inline-flex;flex-direction:column;align-items:center;
+        padding:6px 14px;border-radius:10px;border:1.5px solid #a5b4fc;
+        background:#e0e7ff;margin:3px;min-width:64px;cursor:help;">
+        <span style="font-size:15px;font-weight:700;color:#3730a3;">P${percentile}</span>
+        <span style="font-size:9px;color:#3730a3;opacity:.8;margin-top:2px;">percentile</span>
+      </div>`;
+  }
+
+  // ── Quartile + percentile sur la moyenne des moyennes de domaine
+  let rangHtml = "";
+  if (moyMoyEleve !== null && cls) {
+    const allAvgs = cls.students.map(s => {
+      const nivs = doms.map(dom => calcDomAvgForStudent(dom, active, cls.id, s.id)).filter(n => n !== null);
+      if (!nivs.length) return null;
+      return {id: s.id, avg: nivs.reduce((a,b)=>a+b,0)/nivs.length};
+    }).filter(s => s !== null).sort((a,b) => b.avg - a.avg);
+    const total = allAvgs.length;
+    const rang = allAvgs.findIndex(s => s.id === sId) + 1;
+    const percentile = total > 1 ? Math.round((1 - (rang-1)/(total-1)) * 100) : 100;
+
+    // Quartile
+    const pctRank = percentile;
+    const quartile = pctRank >= 75 ? 4 : pctRank >= 50 ? 3 : pctRank >= 25 ? 2 : 1;
+    const qLabels = ["","Q1 — En difficulté","Q2 — En progression","Q3 — Dans la norme","Q4 — En réussite"];
+    const qColors = ["","#b91c1c","#92400e","#166534","#1e40af"];
+    const qBgs    = ["","#fee2e2","#fef3c7","#dcfce7","#dbeafe"];
+    const qBrds   = ["","#fca5a5","#fcd34d","#86efac","#93c5fd"];
+
+    // Distribution pour tooltip
+    const distrib = allAvgs.map((s,i) => {
+      const q = (()=>{ const p = Math.round((1-i/(total-1))*100); return p>=75?4:p>=50?3:p>=25?2:1; })();
+      const stu = cls.students.find(st=>st.id===s.id);
+      return `${stu?.name||s.id} : ${s.avg.toFixed(2)} (Q${q})`;
+    }).join('&#10;');
+
+    const qTip = `Quartile de l'élève dans la classe&#10;${qLabels[quartile]}&#10;&#10;Distribution (${total} élèves évalués) :&#10;${distrib}&#10;&#10;Percentile : ${percentile}e`;
+
+    rangHtml = `
+      <div data-tip="${qTip}" style="display:inline-flex;flex-direction:column;align-items:center;
+        padding:6px 14px;border-radius:10px;border:1.5px solid ${qBrds[quartile]};
+        background:${qBgs[quartile]};margin:3px;min-width:72px;cursor:help;">
+        <span style="font-size:15px;font-weight:700;color:${qColors[quartile]};">Q${quartile}</span>
+        <span style="font-size:9px;color:${qColors[quartile]};opacity:.85;margin-top:2px;font-weight:600;text-align:center;">quartile</span>
+      </div>
+      <div data-tip="Percentile : ${percentile}e&#10;&#10;${percentile}% des élèves évalués ont une moyenne&#10;inférieure ou égale à celle de cet élève.&#10;&#10;Basé sur la moyenne des bilans de domaine.&#10;${total} élève(s) évalué(s) dans la classe."
+        style="display:inline-flex;flex-direction:column;align-items:center;
+        padding:6px 14px;border-radius:10px;border:1.5px solid #a5b4fc;
+        background:#e0e7ff;margin:3px;min-width:64px;cursor:help;">
+        <span style="font-size:15px;font-weight:700;color:#3730a3;">P${percentile}</span>
+        <span style="font-size:9px;color:#3730a3;opacity:.8;margin-top:2px;">percentile</span>
+      </div>`;
+  }
+
+  // ── Détail lignes avec code niveau devant Résultat-COMP
+  const rows = withData.map(c => {
+    const ev = getEv(cId, sId, c.code);
+    const compCell = ev.niv
+      ? `<span style="font-weight:700;color:${NIV_COLORS[ev.niv]};margin-right:5px;">N${ev.niv}</span>
+         <strong>${NIV[ev.niv-1].pronote}</strong><br>
+         <span style="font-size:10px;color:#666;">${NIV[ev.niv-1].eleve}</span>`
+      : `<span style="color:#ccc;">—</span>`;
+    const noteVals = [ev.n1,ev.n2,ev.n3,ev.n4||"",ev.n5||""].map(v=>parseFloat(v)).filter(v=>!isNaN(v)&&v>=0);
+    let noteCell = `<span style="color:#ccc;">—</span>`;
+    if (noteVals.length) {
+      const avg = noteVals.reduce((a,b)=>a+b,0)/noteVals.length;
+      const pct = Math.round(avg/20*100);
+      const niv = pct>=80?4:pct>=60?3:pct>=40?2:1;
+      const notesList = [ev.n1,ev.n2,ev.n3,ev.n4||"",ev.n5||""].filter(v=>v!=="").join(" / ");
+      noteCell = `<span style="font-weight:700;color:${NIV_COLORS[niv]};margin-right:4px;">N${niv}</span>
+        <strong style="color:${NIV_COLORS[niv]};">—</strong><br>
+        <span style="font-size:10px;color:#666;">${avg.toFixed(1)}/20 — ${pct}%</span><br>
+        <span style="font-size:9px;color:#aaa;">${notesList}</span>`;
+    }
+    return `<tr>
+      <td style="font-family:monospace;color:#3730a3;font-weight:600;">${c.code}</td>
+      <td style="font-size:11px;">${c.label}</td>
+      <td style="font-size:11px;">${compCell}</td>
+      <td style="font-size:11px;">${noteCell}</td>
+      <td style="color:#888;font-size:11px;">${ev.obs||"—"}</td>
+    </tr>`;
+  }).join("");
+
+  return `<div class="recap-section">
+    <div class="recap-title">Récapitulatif Pronote — ${sName} (${cName})</div>
+
+    <!-- Niveaux compétence -->
+    <div style="margin-bottom:4px;">
+      <div style="font-size:10px;font-weight:600;color:#5b21b6;text-transform:uppercase;
+        letter-spacing:.05em;margin-bottom:3px;">Niveaux compétence — élève</div>
+      <div style="display:flex;flex-wrap:wrap;gap:2px;align-items:flex-start;">
+        ${pillsEleve}${rangHtml}
+      </div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <div style="font-size:10px;font-weight:600;color:#9ca3af;text-transform:uppercase;
+        letter-spacing:.05em;margin-bottom:3px;">Niveaux compétence — classe</div>
+      <div style="display:flex;flex-wrap:wrap;gap:2px;align-items:flex-start;">
+        ${pillsClasse}
+      </div>
+    </div>
+
+    <!-- Séparateur -->
+    <div style="border-top:1px solid #e5e7eb;margin:8px 0;"></div>
+
+    <!-- Notes /20 -->
+    <div style="margin-bottom:4px;">
+      <div style="font-size:10px;font-weight:600;color:#9a3412;text-transform:uppercase;
+        letter-spacing:.05em;margin-bottom:3px;">Notes /20 — élève</div>
+      <div style="display:flex;flex-wrap:wrap;gap:2px;align-items:flex-start;">
+        ${pillsNoteEleve}${rangNoteHtml}
+      </div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <div style="font-size:10px;font-weight:600;color:#9ca3af;text-transform:uppercase;
+        letter-spacing:.05em;margin-bottom:3px;">Notes /20 — classe</div>
+      <div style="display:flex;flex-wrap:wrap;gap:2px;align-items:flex-start;">
+        ${pillsNoteClasse}
+      </div>
+    </div>
+
+    <!-- Tableau détail -->
+    <div style="overflow-x:auto;">
+    <table class="recap-table">
+      <thead><tr>
+        <th>Code</th>
+        <th>Compétence</th>
+        <th>Résultat-COMP (Pronote)</th>
+        <th>Résultat-NOTE</th>
+        <th>Observations</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  EXPORT
+// ══════════════════════════════════════════════════════════════════
+function openResultsExport() { openExportUnified(); }
+
+function openExportUnified() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return alert("Sélectionnez une classe d'abord.");
+  const field = FIELD_MAP[cls.level];
+  const active = COMPETENCES.filter(c => c[field] && c[field] !== "");
+  const doms = [...new Set(active.map(c => c.dom))];
+
+  // ── En-têtes ───────────────────────────────────────────────────
+  // Élève | sous-comp1 | sous-comp2 | ... | DOM1 (niv) | DOM2 (niv) | ... | Moy. domaines | Moy. notes
+  const subHeaders = active.map(c => c.code);
+  const domHeaders = doms.map(d => `${d} (niv)`);
+  const headers = ["Élève", ...subHeaders, ...domHeaders, "Moy. domaines (N)", "Moy. notes /20", "Moy. notes (N)"];
+
+  // ── Lignes élèves ──────────────────────────────────────────────
+  const rows = cls.students.map(s => {
+    // Niveaux sous-compétences
+    const subVals = active.map(c => {
+      const ev = readEv(cls.id, s.id, c.code);
+      return ev?.niv ? `N${ev.niv}` : "";
+    });
+
+    // Niveaux par domaine (Math.round)
+    const domNivs = doms.map(dom => {
+      const niv = calcDomAvgForStudent(dom, active, cls.id, s.id);
+      return niv ? `N${niv}` : "";
+    });
+
+    // Moyenne des moyennes de domaine
+    const domNivsValid = doms.map(dom => calcDomAvgForStudent(dom, active, cls.id, s.id)).filter(n => n !== null);
+    const moyDom = domNivsValid.length ? Math.round(domNivsValid.reduce((a,b)=>a+b,0)/domNivsValid.length) : null;
+
+    // Moyenne des notes
+    const noteAvgs = active.map(c => {
+      const ev = readEv(cls.id, s.id, c.code);
+      if (!ev) return null;
+      const vals = [ev.n1,ev.n2,ev.n3,ev.n4||"",ev.n5||""].map(v=>parseFloat(v)).filter(v=>!isNaN(v)&&v>=0&&v<=20);
+      return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+    }).filter(v => v !== null);
+    const moyNote = noteAvgs.length ? noteAvgs.reduce((a,b)=>a+b,0)/noteAvgs.length : null;
+    const pctNote = moyNote ? Math.round(moyNote/20*100) : null;
+    const nivNote = pctNote ? `N${noteToNivLabel(pctNote)}` : "";
+
+    return [
+      s.name,
+      ...subVals,
+      ...domNivs,
+      moyDom ? `N${moyDom}` : "",
+      moyNote ? moyNote.toFixed(1) : "",
+      nivNote
+    ];
+  });
+
+  // ── Export CSV ─────────────────────────────────────────────────
+  const sep = ";";
+  const csvLines = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(sep));
+  const csv = "\uFEFF" + csvLines.join("\r\n"); // BOM UTF-8
+  // Utiliser la modale export existante
+  updateExportPreview();
+  openModal("modalExport");
+}
+
+function printBilanOnly() {
+  // Récupérer le contenu bilan uniquement
+  const bilanEl = document.querySelector('.recap-section');
+  const appreciEl = document.querySelector('.bilan-section');
+  if (!bilanEl && !appreciEl) {
+    alert("Aucun bilan à imprimer — sélectionnez un élève d'abord.");
+    return;
+  }
+  const w = window.open('', '_blank', 'width=900,height=700');
+  w.document.write(`<!DOCTYPE html><html><head>
+    <meta charset="UTF-8">
+    <title>Bilan — impression</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 20px; color: #1e2d40; }
+      table { border-collapse: collapse; width: 100%; font-size: 11px; margin-top: 12px; }
+      th, td { border: 1px solid #ddd; padding: 5px 8px; }
+      th { background: #f1f5f9; font-weight: 600; }
+      .recap-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+      @media print { @page { margin: 1cm; } }
+    </style>
+  </head><body>`);
+  if (bilanEl) w.document.write(bilanEl.outerHTML);
+  if (appreciEl) w.document.write(appreciEl.outerHTML);
+  w.document.write('</body></html>');
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 500);
+}
+
+// Conversion niveau → note /20 (milieu de chaque tranche)
+const NIV_TO_NOTE = {1: 5, 2: 11, 3: 14, 4: 18};
+
+// Calcule le niveau final d'une sous-compétence : fusion COMP + note
+// Règle : même que calcNiveauFromHistory (Math.floor sur moyenne, majoritaire sinon)
+function calcNiveauFinal(ev) {
+  if (!ev) return null;
+  const entries = [];
+  // Niveau COMP (saisie ou historique)
+  if (ev.niv) entries.push(ev.niv);
+  // Niveau depuis les notes /20
+  const noteVals = [ev.n1,ev.n2,ev.n3,ev.n4||"",ev.n5||""].map(v=>parseFloat(v)).filter(v=>!isNaN(v)&&v>=0&&v<=20);
+  if (noteVals.length) {
+    const moy = noteVals.reduce((a,b)=>a+b,0)/noteVals.length;
+    const pct = Math.round(moy/20*100);
+    entries.push(noteToNivLabel(pct));
+  }
+  if (!entries.length) return null;
+  if (entries.length === 1) return entries[0];
+  // Règle : majoritaire → ce niveau ; égalité → Math.floor(moyenne)
+  const count = [0,0,0,0];
+  entries.forEach(n => count[n-1]++);
+  const max = Math.max(...count);
+  const majItems = count.filter(c => c === max);
+  if (majItems.length === 1) return count.indexOf(max) + 1;
+  const avg = entries.reduce((a,b)=>a+b,0) / entries.length;
+  return Math.floor(avg);
+}
+
+// Niveau final moyen d'un domaine (fusion COMP + note par sous-comp)
+function calcDomFinalLevel(dom, active, cId, sId) {
+  const codes = active.filter(c => c.dom === dom).map(c => c.code);
+  const nivs = codes.map(code => {
+    const ev = readEv(cId, sId, code);
+    return calcNiveauFinal(ev);
+  }).filter(n => n !== null);
+  if (!nivs.length) return null;
+  const avg = nivs.reduce((a,b)=>a+b,0)/nivs.length;
+  return Math.round(avg); // bienveillant pour le domaine
+}
+// Noms Pronote des domaines (ordre fixe de la grille)
+const DOM_PRONOTE_LABELS = {
+  REP: "Maîtriser les repères",
+  ANA: "Analyser et exploiter",
+  ARG: "Développer un discours",
+  CRO: "Comprendre les doc.",
+  COM: "Communiquer",
+  CRI: "Exercer son esprit critique",
+  AUT: "S'informer dans le monde",
+  CON: "Contextualiser"
+};
+
+function openPronoteConverter() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return alert("Sélectionnez une classe d'abord.");
+  renderPronoteTable();
+  openModal("modalPronote");
+}
+
+function renderPronoteTable() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return;
+  const field = FIELD_MAP[cls.level];
+  const active = COMPETENCES.filter(c => c[field] && c[field] !== "");
+  const doms = [...new Set(active.map(c => c.dom))];
+  const scope = document.getElementById("pronoteScope")?.value || "class";
+
+  const students = scope === "student"
+    ? cls.students.filter(s => s.id === STATE.currentStudent)
+    : cls.students;
+
+  // ── En-tête
+  const domCols = doms.map(d => DOM_PRONOTE_LABELS[d] || d);
+  let html = `<table style="border-collapse:collapse;width:100%;font-size:11px;table-layout:fixed;">
+    <thead>
+      <tr style="background:#1e2d40;color:white;">
+        <th style="padding:6px 10px;text-align:left;width:140px;">Élève</th>
+        <th style="padding:6px 6px;text-align:center;width:55px;">∑ Notes</th>
+        ${domCols.map(d => `<th style="padding:6px 5px;text-align:center;word-wrap:break-word;white-space:normal;line-height:1.3;font-size:10px;">${d}</th>`).join("")}
+      </tr>
+    </thead><tbody>`;
+
+  // ── Lignes élèves
+  const NIV_COLORS = ["","#fecaca","#fde68a","#bbf7d0","#bfdbfe"];
+  const NIV_TX     = ["","#991b1b","#92400e","#166534","#1e40af"];
+
+  students.forEach((stu, i) => {
+    const bg = i % 2 === 0 ? "#f8faff" : "white";
+
+    // ∑ Notes : moyenne réelle si dispo, sinon conversion depuis niveau
+    const allNoteVals = active.flatMap(c => {
+      const ev = readEv(cls.id, stu.id, c.code);
+      if (!ev) return [];
+      return [ev.n1,ev.n2,ev.n3,ev.n4||"",ev.n5||""].map(v=>parseFloat(v)).filter(v=>!isNaN(v)&&v>=0&&v<=20);
+    });
+    let noteDisplay = "";
+    if (allNoteVals.length) {
+      const moy = allNoteVals.reduce((a,b)=>a+b,0)/allNoteVals.length;
+      noteDisplay = moy.toFixed(1);
+    } else {
+      // Conversion depuis niveau moyen des domaines
+      const domNivs = doms.map(d => calcDomAvgForStudent(d, active, cls.id, stu.id)).filter(n=>n!==null);
+      if (domNivs.length) {
+        const moyNiv = Math.round(domNivs.reduce((a,b)=>a+b,0)/domNivs.length);
+        noteDisplay = NIV_TO_NOTE[moyNiv] || "";
+      }
+    }
+
+    // Niveaux par domaine — niveau FINAL (fusion COMP + note)
+    const domCells = doms.map(dom => {
+      const niv = calcDomFinalLevel(dom, active, cls.id, stu.id) || calcDomAvgForStudent(dom, active, cls.id, stu.id);
+      if (!niv) return `<td style="padding:5px 8px;text-align:center;background:${bg};color:#ccc;">—</td>`;
+      return `<td style="padding:5px 8px;text-align:center;background:${NIV_COLORS[niv]};color:${NIV_TX[niv]};font-weight:700;">
+        N${niv}
+      </td>`;
+    }).join("");
+
+    html += `<tr>
+      <td style="padding:5px 10px;background:${bg};white-space:nowrap;font-weight:500;">${stu.name}</td>
+      <td style="padding:5px 8px;text-align:center;background:${bg};font-weight:600;">${noteDisplay}</td>
+      ${domCells}
+    </tr>`;
+  });
+
+  html += `</tbody></table>`;
+  document.getElementById("pronoteTableZone").innerHTML = html;
+}
+
+function printPronoteTable() {
+  const orientation = document.getElementById("pronoteOrientation")?.value || "landscape";
+  const tableHtml = document.getElementById("pronoteTableZone")?.innerHTML || "";
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  const w = window.open("", "_blank", "width=1000,height=700");
+  w.document.write(`<!DOCTYPE html><html><head>
+    <meta charset="UTF-8">
+    <title>Convertir Pronote — ${cls?.name||""}</title>
+    <style>
+      @page { size: A4 ${orientation}; margin: 1cm; }
+      body { font-family: system-ui, sans-serif; font-size: 10px; margin: 0; }
+      h2 { font-size: 13px; margin-bottom: 8px; }
+      table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+      th { background: #1e2d40; color: white; padding: 5px 4px; text-align: center;
+           word-wrap: break-word; white-space: normal; font-size: 9px; line-height: 1.3; }
+      td { border: 1px solid #ddd; padding: 4px; text-align: center; font-size: 10px; }
+      td:first-child { text-align: left; font-weight: 500; }
+      @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+    </style>
+  </head><body>
+    <h2>Convertir pour Pronote — ${cls?.name||""} · ${new Date().toLocaleDateString("fr-FR")}</h2>
+    <p style="font-size:9px;color:#666;margin-bottom:8px;">
+      N1=Maîtrise insuffisante · N2=Maîtrise fragile · N3=Maîtrise satisfaisante · N4=Très bonne maîtrise
+    </p>
+    ${tableHtml}
+  </body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 600);
+}
+
+function copyPronoteTable() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return;
+  const field = FIELD_MAP[cls.level];
+  const active = COMPETENCES.filter(c => c[field] && c[field] !== "");
+  const doms = [...new Set(active.map(c => c.dom))];
+  const scope = document.getElementById("pronoteScope")?.value || "class";
+  const students = scope === "student"
+    ? cls.students.filter(s => s.id === STATE.currentStudent)
+    : cls.students;
+
+  const rows = students.map(stu => {
+    // Note
+    const allNoteVals = active.flatMap(c => {
+      const ev = readEv(cls.id, stu.id, c.code);
+      if (!ev) return [];
+      return [ev.n1,ev.n2,ev.n3,ev.n4||"",ev.n5||""].map(v=>parseFloat(v)).filter(v=>!isNaN(v)&&v>=0&&v<=20);
+    });
+    let note = "";
+    if (allNoteVals.length) {
+      note = (allNoteVals.reduce((a,b)=>a+b,0)/allNoteVals.length).toFixed(1);
+    } else {
+      const domNivs = doms.map(d=>calcDomAvgForStudent(d,active,cls.id,stu.id)).filter(n=>n!==null);
+      if (domNivs.length) {
+        const mn = Math.round(domNivs.reduce((a,b)=>a+b,0)/domNivs.length);
+        note = NIV_TO_NOTE[mn] || "";
+      }
+    }
+    // Niveaux
+    const nivs = doms.map(dom => {
+      const niv = calcDomFinalLevel(dom, active, cls.id, stu.id) || calcDomAvgForStudent(dom, active, cls.id, stu.id);
+      return niv ? niv.toString() : "";
+    });
+    return [stu.name, note, ...nivs].join("\t");
+  });
+
+  // En-tête TSV
+  const domLabels = doms.map(d => DOM_PRONOTE_LABELS[d] || d);
+  const header = ["Élève", "∑ Notes", ...domLabels].join("\t");
+  const tsv = [header, ...rows].join("\n");
+
+  navigator.clipboard.writeText(tsv).then(() => {
+    const msg = document.getElementById("pronoteCopyMsg");
+    msg.style.display = "inline";
+    setTimeout(() => msg.style.display = "none", 2000);
+  });
+}
+
+function resetAllData() {
+  if (!confirm("⚠️ Supprimer TOUTES les données (classes, élèves, évaluations) ? Cette action est irréversible.")) return;
+  localStorage.removeItem("hg_pronote_v2");
+  location.reload();
+}
+
+function cleanHistoryDuplicates() {
+  // Nettoyer les historiques corrompus (plusieurs entrées manuelles) dans toutes les évals
+  Object.values(STATE.evals).forEach(classEvs => {
+    Object.values(classEvs).forEach(studentEvs => {
+      Object.values(studentEvs).forEach(ev => {
+        if (!ev.history) { ev.history = []; return; }
+        // Garder au maximum 1 entrée manuelle (la dernière)
+        const manuelEntries = ev.history.filter(e => e.source === "manuel");
+        if (manuelEntries.length > 1) {
+          ev.history = ev.history.filter(e => e.source !== "manuel");
+          ev.history.push(manuelEntries[manuelEntries.length - 1]);
+        }
+        ev.niv = calcNiveauFromHistory(ev.history);
+      });
+    });
+  });
+  save();
+}
+
+function clearStudentEvals() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  const stu = cls?.students.find(s => s.id === STATE.currentStudent);
+  if (!cls || !stu) return alert("Sélectionnez un élève.");
+  if (!confirm(`Effacer TOUTES les évaluations de ${stu.name} ?`)) return;
+  STATE.evals[cls.id][stu.id] = {};
+  save(); renderMain();
+}
+
+function clearClassEvals() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return alert("Sélectionnez une classe.");
+  if (!confirm(`Effacer TOUTES les évaluations de la classe ${cls.name} (${cls.students.length} élèves) ?`)) return;
+  STATE.evals[cls.id] = {};
+  save(); renderMain();
+}
+
+function clearLastImport() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return alert("Sélectionnez une classe.");
+
+  // Trouver la date+source du dernier import (Ed.ai ou modèle) toutes sources confondues
+  let lastDate = null;
+  let lastSource = null;
+  cls.students.forEach(s => {
+    const evs = STATE.evals[cls.id]?.[s.id];
+    if (!evs) return;
+    Object.values(evs).forEach(ev => {
+      if (!ev.history) return;
+      ev.history.forEach(h => {
+        if (h.source === "manuel") return; // ignorer les saisies manuelles
+        if (!lastDate || h.date > lastDate || (h.date === lastDate && h.source === lastSource)) {
+          lastDate = h.date;
+          lastSource = h.source;
+        }
+      });
+    });
+  });
+
+  if (!lastDate) return alert("Aucun import à annuler pour cette classe.");
+
+  if (!confirm(`Annuler le dernier import "${lastSource}" du ${lastDate} pour toute la classe ?`)) return;
+
+  // Supprimer toutes les entrées de ce dernier import (même date + même source)
+  let totalEleves = 0;
+  let totalComp = 0;
+  cls.students.forEach(s => {
+    const evs = STATE.evals[cls.id]?.[s.id];
+    if (!evs) return;
+    let changed = false;
+    Object.values(evs).forEach(ev => {
+      if (!ev.history) return;
+      const before = ev.history.length;
+      ev.history = ev.history.filter(h => !(h.source === lastSource && h.date === lastDate));
+      if (ev.history.length !== before) {
+        ev.niv = calcNiveauFromHistory(ev.history);
+        totalComp++;
+        changed = true;
+      }
+    });
+    if (changed) totalEleves++;
+  });
+
+  save(); renderMain(); updateBilans();
+  alert(`Import "${lastSource}" du ${lastDate} annulé.\n${totalEleves} élève(s) · ${totalComp} compétence(s) mises à jour.`);
+}
+
+// ── IMPORT ED.AI ──────────────────────────────────────────────────
+function openImportEdai() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return alert("Sélectionnez une classe d'abord.");
+  openModal("modalEdai");
+}
+
+function parseEdaiCsv(text) {
+  // Retirer BOM éventuel
+  text = text.replace(/^\uFEFF/, "");
+  const sep = text.includes(";") ? ";" : ",";
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) return null;
+
+  const headers = lines[0].split(sep).map(h => h.trim().replace(/^"|"$/g,""));
+
+  // Détecter si col 0 = Nom, col 1 = Prénom (format EcoleDirecte/Ed.ai standard)
+  const hasNomPrenom = headers[0].toLowerCase() === "nom" && headers[1].toLowerCase().startsWith("pr");
+
+  // Extraire codes compétences : "ANA-1 — Présenter..." → "ANA-1"
+  // Format réel : code avant le premier " — " ou " - "
+  const compCols = [];
+  headers.forEach((h, i) => {
+    if (i < 2) return;
+    // Chercher le code avant le séparateur — ou -
+    const m = h.match(/^([A-Z]{2,4}-\d+[a-z]?)/);
+    if (m) compCols.push({colIdx: i, code: m[1], label: h});
+  });
+
+  const edaiToNiv = {A:4, B:3, C:2, D:1};
+
+  const students = [];
+  lines.slice(1).forEach(line => {
+    const cells = line.split(sep).map(c => c.trim().replace(/^"|"$/g,""));
+    let name;
+    if (hasNomPrenom) {
+      const nom = cells[0] || "";
+      const prenom = cells[1] || "";
+      if (!nom && !prenom) return;
+      // Stocker les deux variantes pour le matching
+      name = {
+        prenomNom: `${prenom} ${nom}`.trim(),
+        nomPrenom: `${nom} ${prenom}`.trim(),
+        nom: nom.trim(),
+        prenom: prenom.trim()
+      };
+    } else {
+      const raw = cells[0] || "";
+      if (!raw) return;
+      name = {prenomNom: raw, nomPrenom: raw, nom: raw, prenom: ""};
+    }
+    const evals = {};
+    compCols.forEach(col => {
+      const raw = (cells[col.colIdx] || "").toUpperCase();
+      if (edaiToNiv[raw] !== undefined) evals[col.code] = edaiToNiv[raw];
+    });
+    students.push({name, evals, matched: null});
+  });
+  return {students, compCols};
+}
+
+function processEdaiImport(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    let text = e.target.result;
+    if (typeof text !== "string") text = new TextDecoder("utf-8").decode(text);
+    const parsed = parseEdaiCsv(text);
+    if (!parsed || !parsed.students.length) { alert("Fichier Ed.ai non reconnu ou vide."); return; }
+
+    const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+
+    // Matching élèves : teste les deux ordres Prénom NOM et NOM Prénom
+    const normalize = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+    parsed.students.forEach(st => {
+      const v1 = normalize(st.name.prenomNom);
+      const v2 = normalize(st.name.nomPrenom);
+      const found = cls.students.find(s => {
+        const sn = normalize(s.name);
+        return sn === v1 || sn === v2;
+      });
+      st.matched = found || null;
+    });
+
+    showEdaiPreview(parsed, cls);
+  };
+  reader.readAsText(file, "UTF-8");
+}
+
+let _edaiParsed = null;
+let _edaiCls = null;
+
+function showEdaiPreview(parsed, cls) {
+  _edaiParsed = parsed;
+  _edaiCls = cls;
+  const matched = parsed.students.filter(s => s.matched);
+  const unmatched = parsed.students.filter(s => !s.matched);
+
+  let html = `<div style="font-size:12px;margin-bottom:10px;">
+    <strong>${parsed.students.length} élèves</strong> dans le fichier ·
+    <span style="color:#166534;">${matched.length} reconnus</span> ·
+    <span style="color:#b91c1c;">${unmatched.length} non reconnus</span>
+    <br><span style="font-size:10px;color:#888;">${parsed.compCols.length} compétences détectées</span>
+  </div>`;
+
+  html += `<div style="max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;">`;
+  parsed.students.forEach((st, i) => {
+    const col = st.matched ? "#f0fdf4" : "#fff5f5";
+    const icon = st.matched ? "✅" : "❌";
+    const displayName = st.name.prenomNom || st.name.nomPrenom;
+    const sub = st.matched
+      ? `<span style="font-size:10px;color:#166534;">→ reconnu comme : <strong>${st.matched.name}</strong></span>`
+      : `<span style="font-size:10px;color:#b91c1c;">Non trouvé dans la classe (vérifiez l'orthographe)</span>`;
+    html += `<label style="display:flex;align-items:flex-start;gap:8px;padding:7px 10px;background:${col};border-bottom:1px solid var(--border);cursor:pointer;">
+      <input type="checkbox" id="edai-cb-${i}" ${st.matched?"checked":""} ${st.matched?"":"disabled"}
+             style="margin-top:2px;">
+      <div>${icon} <strong>${displayName}</strong><br>${sub}</div>
+    </label>`;
+  });
+  html += `</div>`;
+
+  document.getElementById("edaiPreview").innerHTML = html;
+  document.getElementById("edaiPreviewZone").style.display = "block";
+  document.getElementById("edaiBtnImport").style.display = "inline-block";
+}
+
+function openImportModele() {
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  if (!cls) return alert("Sélectionnez une classe d'abord.");
+  // Reset
+  document.getElementById("modelePreviewZone").style.display = "none";
+  document.getElementById("modeleBtnImport").style.display = "none";
+  document.getElementById("modeleFileInput").value = "";
+  _modeleParsed = null;
+  openModal("modalModele");
+}
+
+let _modeleParsed = null;
+
+function parseModeleCSV(text) {
+  text = text.replace(/^\uFEFF/, "");
+  const sep = text.includes(";") ? ";" : ",";
+  const lines = text.split(/\r?\n/);
+  if (lines.length < 3) return null;
+
+  // Ligne 0 : codes
+  const headers = lines[0].split(sep).map(h => h.trim());
+  // Ligne 1 : oui/non
+  const activeRow = lines[1].split(sep).map(h => h.trim().toLowerCase());
+  // Codes actifs (col >= 2, marqués "oui")
+  const activeCols = [];
+  headers.forEach((h, i) => {
+    if (i < 2) return;
+    if (activeRow[i] === "oui" && h) activeCols.push({idx: i, code: h});
+  });
+
+  // Lignes élèves (à partir de ligne 3, ignorer vides)
+  const students = [];
+  for (let i = 2; i < lines.length; i++) {
+    const cells = lines[i].split(sep).map(c => c.trim());
+    const name = cells[0];
+    if (!name) continue;
+    const evals = {};
+    activeCols.forEach(col => {
+      const raw = cells[col.idx] || "";
+      if (!raw) return;
+      // N1/N2/N3/N4 direct
+      const mNiv = raw.match(/^N([1-4])$/i);
+      if (mNiv) { evals[col.code] = parseInt(mNiv[1]); return; }
+      // Numérique → conversion
+      const niv = noteToNiv(raw);
+      if (niv) evals[col.code] = niv;
+    });
+    students.push({name, evals, matched: null});
+  }
+  return {students, activeCols};
+}
+
+function processModeleImport(file) {
+  if (!file) return;
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    let parsed = null;
+    if (file.name.match(/\.xlsx?$/i)) {
+      // Lire XLSX avec SheetJS (disponible via CDN)
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, {type: "array"});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        // Convertir en tableau de tableaux
+        const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:""});
+        // Reconstituer un CSV texte pour réutiliser parseModeleCSV
+        const csvText = rows.map(r => r.join(";")).join("\n");
+        parsed = parseModeleCSV(csvText);
+      } catch(err) {
+        alert("Erreur lecture XLSX : " + err.message);
+        return;
+      }
+    } else {
+      parsed = parseModeleCSV(e.target.result);
+    }
+    if (!parsed || !parsed.students.length) {
+      alert("Fichier non reconnu ou vide. Vérifiez le format CSV/XLSX du modèle.");
+      return;
+    }
+    // Matching élèves — teste NOM Prénom et Prénom NOM
+    const normalize = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+    parsed.students.forEach(st => {
+      const v1 = normalize(st.name); // tel quel (ex: ABAYA Solyan)
+      // Inversion : premier mot = NOM → Prénom NOM
+      const parts = st.name.trim().split(/\s+/);
+      const v2 = parts.length >= 2 ? normalize(parts.slice(1).join(" ") + " " + parts[0]) : v1;
+      // Inversion : premier mot = Prénom → NOM Prénom (dernier mot majuscules)
+      const v3 = parts.length >= 2 ? normalize(parts[parts.length-1] + " " + parts.slice(0,-1).join(" ")) : v1;
+      const found = cls.students.find(s => {
+        const sn = normalize(s.name);
+        return sn === v1 || sn === v2 || sn === v3;
+      });
+      st.matched = found || null;
+    });
+    _modeleParsed = parsed;
+    showModelePreview(parsed, cls);
+  };
+  if (file.name.match(/\.xlsx?$/i)) {
+    reader.readAsArrayBuffer(file);
+  } else {
+    reader.readAsText(file, "UTF-8");
+  }
+}
+
+function showModelePreview(parsed, cls) {
+  const matched = parsed.students.filter(s => s.matched).length;
+  const unmatched = parsed.students.filter(s => !s.matched).length;
+  let html = `<div style="font-size:12px;margin-bottom:10px;">
+    <strong>${parsed.students.length} élèves</strong> dans le fichier ·
+    <span style="color:#166534;">${matched} reconnus</span> ·
+    <span style="color:#b91c1c;">${unmatched} non reconnus</span><br>
+    <span style="font-size:10px;color:#888;">${parsed.activeCols.length} compétences actives dans le fichier</span>
+  </div>`;
+  html += `<div style="max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;">`;
+  parsed.students.forEach((st, i) => {
+    const col = st.matched ? "#f0fdf4" : "#fff5f5";
+    const icon = st.matched ? "✅" : "❌";
+    const evCount = Object.keys(st.evals).length;
+    const sub = st.matched
+      ? `<span style="font-size:10px;color:#166534;">→ ${st.matched.name} · ${evCount} compétence(s) à importer</span>`
+      : `<span style="font-size:10px;color:#b91c1c;">Non trouvé dans la classe</span>`;
+    html += `<label style="display:flex;align-items:flex-start;gap:8px;padding:7px 10px;background:${col};border-bottom:1px solid var(--border);cursor:pointer;">
+      <input type="checkbox" id="modele-cb-${i}" ${st.matched?"checked":""} ${st.matched?"":"disabled"} style="margin-top:2px;">
+      <div>${icon} <strong>${st.name}</strong><br>${sub}</div>
+    </label>`;
+  });
+  html += `</div>`;
+  document.getElementById("modelePreview").innerHTML = html;
+  document.getElementById("modelePreviewZone").style.display = "block";
+  document.getElementById("modeleBtnImport").style.display = "inline-block";
+}
+
+function confirmModeleImport() {
+  if (!_modeleParsed) return;
+  const cls = STATE.classes.find(c => c.id === STATE.currentClass);
+  const today = new Date().toISOString().slice(0,10);
+  let totalEleves = 0, totalComp = 0;
+
+  _modeleParsed.students.forEach((st, i) => {
+    const cb = document.getElementById(`modele-cb-${i}`);
+    if (!cb || !cb.checked || !st.matched) return;
+    const sId = st.matched.id;
+    let count = 0;
+    Object.entries(st.evals).forEach(([code, niv]) => {
+      const ev = getEv(cls.id, sId, code);
+      // Supprimer ancienne entrée modèle si elle existe
+      ev.history = ev.history.filter(h => h.source !== "modèle");
+      ev.history.push({date: today, source: "modèle", niv});
+      ev.niv = calcNiveauFromHistory(ev.history);
+      count++;
+    });
+    if (count) { totalEleves++; totalComp = count; }
+  });
+
+  save();
+  closeModal("modalModele");
+  renderMain(); updateBilans();
+  alert(`Import Modèle terminé :\n${totalEleves} élève(s) · ${totalComp} compétence(s) par élève`);
+  _modeleParsed = null;
+}
+
+function confirmEdaiImport() {
+  if (!_edaiParsed || !_edaiCls) return;
+  const today = new Date().toISOString().slice(0,10);
+  let totalEleves = 0;
+  let totalComp = 0;
+  _edaiParsed.students.forEach((st, i) => {
+    const cb = document.getElementById(`edai-cb-${i}`);
+    if (!cb || !cb.checked || !st.matched) return;
+    const sId = st.matched.id;
+    let compCount = 0;
+    Object.entries(st.evals).forEach(([code, niv]) => {
+      const ev = getEv(_edaiCls.id, sId, code);
+      ev.history.push({date: today, source:"Ed.ai", niv});
+      ev.niv = calcNiveauFromHistory(ev.history);
+      compCount++;
+    });
+    if (compCount > 0) { totalEleves++; totalComp = compCount; }
+  });
+  save();
+  closeModal("modalEdai");
+  renderMain(); updateBilans();
+  alert(`Import Ed.ai terminé :\n${totalEleves} élève(s) importé(s)\n${totalComp} sous-compétence(s) par élève`);
+  _edaiParsed = null; _edaiCls = null;
+}
+
+function openExport() {
+  const cls = STATE.classes.find(c=>c.id===STATE.currentClass);
+  const stu = cls?.students.find(s=>s.id===STATE.currentStudent);
+  updateExportPreview();
+  openModal("modalExport");
+}
+
+function updateExportPreview() {
+  document.getElementById("exportPreview").textContent =
+    "Elève;Classe;Niveau;Code compétence;Compétence;Niveau Pronote;Libellé élève;Seuil;Observations\n...";
+}
+
+function buildExportRows(scope) {
+  // Format : UNE LIGNE PAR SOUS-COMPÉTENCE PAR ÉLÈVE
+  // Colonnes : Élève | Classe | Niveau scolaire | Code | Compétence | Attendu |
+  //            Niveau COMP (Pronote) | Libellé élève |
+  //            Code Domaine | Niveau COMP Domaine | Résultat Note Domaine |
+  //            Note1 | Note2 | Note3 | Note4 | Note5 | Moy./20 | % réussite | Résultat-NOTE | Observations
+
+  const header = [
+    "Élève","Classe","Niveau scolaire",
+    "Code","Compétence","Attendu",
+    "Niveau COMP (Pronote)","Libellé élève",
+    "Code Domaine","Niveau COMP Domaine (Pronote) Moyenne","Résultat Note COMP Domaine",
+    "Note 1","Note 2","Note 3","Note 4","Note 5",
+    "Moy. /20","% réussite","Résultat-NOTE",
+    "Niveau final (COMP+NOTE)","Observations"
+  ];
+  const rows = [header];
+
+  const classesToExport = scope === "all"
+    ? STATE.classes
+    : [STATE.classes.find(c=>c.id===STATE.currentClass)].filter(Boolean);
+
+  classesToExport.forEach(cls => {
+    const fld = FIELD_MAP[cls.level];
+    const act = COMPETENCES.filter(c => c[fld] && c[fld] !== "");
+    const students = scope === "current"
+      ? cls.students.filter(s=>s.id===STATE.currentStudent)
+      : cls.students;
+
+    students.forEach(stu => {
+      act.forEach(comp => {
+        const ev = readEv(cls.id, stu.id, comp.code);
+        const hasData = ev && (ev.niv || ev.n1 || ev.n2 || ev.n3 || ev.n4 || ev.n5);
+        if (!hasData) return;
+
+        // Niveau COMP sous-compétence
+        const compPronote = ev.niv ? NIV[ev.niv-1].pronote : "";
+        const compEleve   = ev.niv ? NIV[ev.niv-1].eleve   : "";
+        // Niveau final (fusion COMP + note)
+        const nFinal = calcNiveauFinal(ev);
+        const nFinalLabel = nFinal ? `N${nFinal} — ${NIV[nFinal-1]?.pronote||""}` : "";
+
+        // Domaine
+        const dom = comp.dom;
+        const nivDom = calcDomAvgForStudent(dom, act, cls.id, stu.id);
+        const nivDomLabel = nivDom ? NIV[nivDom-1].pronote : "";
+
+        // Notes /20 de cette sous-compétence
+        const n1 = ev.n1||"", n2 = ev.n2||"", n3 = ev.n3||"", n4 = ev.n4||"", n5 = ev.n5||"";
+        const noteVals = [n1,n2,n3,n4,n5].map(v=>parseFloat(v)).filter(v=>!isNaN(v)&&v>=0&&v<=20);
+        const moy = noteVals.length ? noteVals.reduce((a,b)=>a+b,0)/noteVals.length : null;
+        const pct = moy !== null ? Math.round(moy/20*100) : null;
+        const resNote = pct !== null ? `N${noteToNivLabel(pct)}` : "";
+
+        // Résultat note domaine (moy des notes de toutes les sous-comp du domaine)
+        const domCodes = act.filter(c=>c.dom===dom).map(c=>c.code);
+        const domNoteAvgs = domCodes.map(code => {
+          const e = readEv(cls.id, stu.id, code);
+          if (!e) return null;
+          const vals = [e.n1,e.n2,e.n3,e.n4||"",e.n5||""].map(v=>parseFloat(v)).filter(v=>!isNaN(v)&&v>=0&&v<=20);
+          return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+        }).filter(v=>v!==null);
+        const moyNoteDom = domNoteAvgs.length ? domNoteAvgs.reduce((a,b)=>a+b,0)/domNoteAvgs.length : null;
+        const pctNoteDom = moyNoteDom !== null ? Math.round(moyNoteDom/20*100) : null;
+        const resNoteDom = pctNoteDom !== null ? `N${noteToNivLabel(pctNoteDom)}` : "";
+
+        rows.push([
+          stu.name, cls.name, LEVEL_LABELS[cls.level]||cls.level,
+          comp.code, comp.label, comp[fld]||"",
+          compPronote, compEleve,
+          dom, nivDomLabel, resNoteDom,
+          n1, n2, n3, n4, n5,
+          moy !== null ? moy.toFixed(1) : "",
+          pct !== null ? pct+"%" : "",
+          resNote,
+          nFinalLabel,
+          ev.obs||""
+        ]);
+      });
+    });
+  });
+  return rows;
+}
+
+function doExport() {
+  const scope  = document.getElementById("exportScope").value;
+  const format = document.getElementById("exportFormat").value;
+  const rows   = buildExportRows(scope);
+  if (rows.length <= 1) { alert("Aucune évaluation à exporter."); return; }
+
+  const cls = STATE.classes.find(c=>c.id===STATE.currentClass);
+  const fname = `grille_pronote_HG_${(cls?.name||"export").replace(/\s+/g,"_")}_${new Date().toISOString().slice(0,10)}`;
+
+  if (format === "csv") {
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(";")).join("\n");
+    const blob = new Blob(["\uFEFF"+csv], {type:"text/csv;charset=utf-8"});
+    downloadBlob(blob, fname+".csv");
+  } else {
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Évaluations HG");
+    // Style en-tête
+    const range = XLSX.utils.decode_range(ws["!ref"]);
+    for (let c = range.s.c; c <= range.e.c; c++) {
+      const cell = ws[XLSX.utils.encode_cell({r:0,c})];
+      if (cell) cell.s = {font:{bold:true},fill:{fgColor:{rgb:"1E2D40"}},font:{color:{rgb:"FFFFFF"},bold:true}};
+    }
+    XLSX.writeFile(wb, fname+".xlsx");
+  }
+  closeModal("modalExport");
+}
+
+function downloadBlob(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  MODALS
+// ══════════════════════════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id){ document.getElementById(id).classList.remove("open"); }
+document.querySelectorAll(".modal-bg").forEach(m => m.addEventListener("click", e => { if(e.target===m) m.classList.remove("open"); }));
+
+// ══════════════════════════════════════════════════════════════════
+//  TOOLTIP GLOBAL
+// ══════════════════════════════════════════════════════════════════
+const gTip = document.getElementById("gTooltip");
+function showTip(e, html) {
+  if (!html) return;
+  gTip.innerHTML = html; gTip.style.display = "block"; posTip(e);
+}
+function posTip(e) {
+  const tw=gTip.offsetWidth, th=gTip.offsetHeight, vw=window.innerWidth, vh=window.innerHeight;
+  let x=e.clientX+14, y=e.clientY+14;
+  if(x+tw>vw-8) x=e.clientX-tw-14;
+  if(y+th>vh-8) y=e.clientY-th-14;
+  gTip.style.left=x+"px"; gTip.style.top=y+"px";
+}
+function hideTip(){ gTip.style.display="none"; }
+document.addEventListener("mousemove", e=>{ if(gTip.style.display!=="none") posTip(e); });
+document.addEventListener("mouseover", e=>{
+  const t = e.target.closest("[data-tip]");
+  if(t && t.dataset.tip) showTip(e, t.dataset.tip);
+});
+document.addEventListener("mouseout", e=>{ if(e.target.closest("[data-tip]")) hideTip(); });
+
+// ══════════════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════════════
+load();
+cleanHistoryDuplicates(); // Nettoyer les historiques corrompus des versions précédentes
+renderSidebar();
+renderMain();
+
+// Pré-charger les 4 classes de Philippe si l'app est vide
+if (!STATE.classes.length) {
+  const defaults = [
+    {name:"2nde A", level:"2nde", color:"#7b3fa8"},
+    {name:"2nde B", level:"2nde", color:"#5b2fa8"},
+    {name:"2nde D", level:"2nde", color:"#3b82f6"},
+    {name:"Tle STI2D", level:"sti", color:"#c06020"},
+  ];
+  defaults.forEach(d => {
+    const cls = {id:uid(), name:d.name, level:d.level, color:d.color, students:[]};
+    STATE.classes.push(cls);
+    STATE.evals[cls.id] = {};
+  });
+  STATE.currentClass = STATE.classes[0].id;
+  save(); renderSidebar(); renderMain();
+}
+</script>
+</body>
+</html>
